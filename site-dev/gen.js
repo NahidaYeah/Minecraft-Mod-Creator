@@ -185,8 +185,10 @@
     var v = c && c.burnSpeed !== undefined && c.burnSpeed !== null && c.burnSpeed !== '' ? Number(c.burnSpeed) : 1;
     return isFinite(v) && v > 0 ? v : 1;
   }
-  function crafterInheritsVanilla(c) {
-    return !!(c && c.inheritVanilla);
+  function crafterInheritsRecipes(c) {
+    if (!c) return false;
+    if (c.inheritRecipes !== undefined && c.inheritRecipes !== null) return !!c.inheritRecipes;
+    return !!c.inheritVanilla;
   }
   function stationRecipeIngredient(r) {
     if (!r) return '';
@@ -3024,7 +3026,7 @@
       var gy = Math.max(8, Math.round(isFinite(gyRaw) ? gyRaw : 17));
       var rx = Math.max(8, Math.round(isFinite(rxRaw) ? rxRaw : 124));
       var ry = Math.max(8, Math.round(isFinite(ryRaw) ? ryRaw : 35));
-      var inheritVanilla = crafterInheritsVanilla(c);
+      var inheritRecipes = crafterInheritsRecipes(c);
       var stRecipes = recipes.filter(function (r) { return r.type === 'station' && String(r.station || '').trim() === c.id; });
       var resArr = stRecipes.map(function (r) { return javaStr(r.result.id); }).join(', ');
       var cntArr = stRecipes.map(function (r) { return String(clamp(ji(r.result.count, 1), 1, 64)); }).join(', ');
@@ -3195,7 +3197,7 @@
         '    public static final int ROWS = ' + rows + ';\n' +
         '    public static final int GRID_COUNT = COLS * ROWS;\n' +
         '    public static final int RESULT_INDEX = GRID_COUNT;\n' +
-        '    private static final boolean INHERIT_VANILLA = ' + (inheritVanilla ? 'true' : 'false') + ';\n' +
+        '    private static final boolean INHERIT_RECIPES = ' + (inheritRecipes ? 'true' : 'false') + ';\n' +
         '    private static final int GRID_X = ' + gx + ';\n' +
         '    private static final int GRID_Y = ' + gy + ';\n' +
         '    private static final int GRID_STEP = ' + gridStep + ';\n' +
@@ -3364,12 +3366,14 @@
         '                }\n' +
         '            }\n' +
         '        }\n' +
-        '        if (!INHERIT_VANILLA) {\n' +
+        '        if (!INHERIT_RECIPES) {\n' +
         '            return ItemStack.EMPTY;\n' +
         '        }\n' +
-        '        return this.findVanillaResult();\n' +
+        '        return this.findInheritedResult();\n' +
         '    }\n\n' +
-        '    private ItemStack findVanillaResult() {\n' +
+        '    // Inherited crafting-table recipes: dynamically query RecipeType.CRAFTING so recipes added\n' +
+        '    // to the crafting table (this project, vanilla, datapacks, other mods) all work automatically.\n' +
+        '    private ItemStack findInheritedResult() {\n' +
         '        if (!this.serverSide) {\n' +
         '            return ItemStack.EMPTY;\n' +
         '        }\n' +
@@ -3533,7 +3537,7 @@
       var fbe = fpcl + 'FurnaceBlockEntity';
       var fmenu = fpcl + 'FurnaceMenu';
       var burnSpeed = clamp(crafterBurnSpeed(c), 0.1, 20);
-      var inheritVanilla = crafterInheritsVanilla(c);
+      var inheritRecipes = crafterInheritsRecipes(c);
       var fRecipes = recipes.filter(function (r) { return r.type === 'station' && String(r.station || '').trim() === c.id; });
       var inArr = fRecipes.map(function (r) { return javaStr(stationRecipeIngredient(r)); }).join(', ');
       var outArr = fRecipes.map(function (r) { return javaStr((r.result || {}).id || 'minecraft:air'); }).join(', ');
@@ -3648,7 +3652,7 @@
         '    public static final int SLOT_RESULT = 2;',
         '    public static final int SLOT_COUNT = 3;',
         '    public static final float BURN_SPEED = ' + jf(burnSpeed) + ';',
-        '    public static final boolean INHERIT_VANILLA = ' + (inheritVanilla ? 'true' : 'false') + ';',
+        '    public static final boolean INHERIT_RECIPES = ' + (inheritRecipes ? 'true' : 'false') + ';',
         '    private static final int BASE_COOK_TIME = 200;',
         '    private static final String[] RECIPE_INPUTS = new String[] { ' + inArr + ' };',
         '    private static final String[] RECIPE_OUTPUTS = new String[] { ' + outArr + ' };',
@@ -3661,7 +3665,7 @@
         '    private int cookingTotalTime;',
         '    private int cookingBaseTime = BASE_COOK_TIME;',
         '    private float fuelSpeedMultiplier = 1.0F;',
-        '    private final RecipeManager.CachedCheck<SingleRecipeInput, SmeltingRecipe> vanillaCheck = RecipeManager.createCheck(RecipeType.SMELTING);',
+        '    private final RecipeManager.CachedCheck<SingleRecipeInput, SmeltingRecipe> smeltingCheck = RecipeManager.createCheck(RecipeType.SMELTING);',
         '    private final ContainerData dataAccess = new ContainerData() {',
         '        @Override',
         '        public int get(int index) {',
@@ -3804,6 +3808,8 @@
         '        return new ItemStack(item, Math.max(1, RECIPE_COUNTS[recipe]));',
         '    }',
         '',
+        '    // Inherited furnace recipes: dynamically query RecipeType.SMELTING so recipes added\n' +
+        '    // to the furnace (this project, vanilla, datapacks, other mods) all work automatically.\n' +
         '    private CookingMatch findMatch(ServerLevel level, ItemStack input) {',
         '        int custom = findRecipeIndex(input);',
         '        if (custom >= 0) {',
@@ -3812,11 +3818,11 @@
         '                return new CookingMatch(customResult, BASE_COOK_TIME, false);',
         '            }',
         '        }',
-        '        if (!INHERIT_VANILLA) {',
+        '        if (!INHERIT_RECIPES) {',
         '            return null;',
         '        }',
         '        SingleRecipeInput single = new SingleRecipeInput(input);',
-        '        SmeltingRecipe recipe = this.vanillaCheck.getRecipeFor(single, level).map(holder -> holder.value()).orElse(null);',
+        '        SmeltingRecipe recipe = this.smeltingCheck.getRecipeFor(single, level).map(holder -> holder.value()).orElse(null);',
         '        if (recipe == null) {',
         '            return null;',
         '        }',
@@ -3827,7 +3833,7 @@
         '        return new CookingMatch(result, Math.max(1, recipe.cookingTime()), true);',
         '    }',
         '',
-        '    private record CookingMatch(ItemStack result, int baseCookTime, boolean vanilla) {',
+        '    private record CookingMatch(ItemStack result, int baseCookTime, boolean inherited) {',
         '    }',
         '',
         '    private int currentCookTime() {',
@@ -3894,7 +3900,7 @@
         '            output.grow(result.getCount());',
         '        }',
         '        ItemStack input = this.items.get(SLOT_INPUT);',
-        '        if (match.vanilla() && input.is(Items.WET_SPONGE)) {',
+        '        if (match.inherited() && input.is(Items.WET_SPONGE)) {',
         '            ItemStack fuel = this.items.get(SLOT_FUEL);',
         '            if (fuel.is(Items.BUCKET)) {',
         '                this.items.set(SLOT_FUEL, new ItemStack(Items.WATER_BUCKET));',
@@ -4066,7 +4072,7 @@
         '        if (' + fbe + '.isRecipeInput(stack)) {',
         '            return true;',
         '        }',
-        '        if (!' + fbe + '.INHERIT_VANILLA) {',
+        '        if (!' + fbe + '.INHERIT_RECIPES) {',
         '            return false;',
         '        }',
         '        return this.access.evaluate((level, pos) -> level.recipeAccess().propertySet(RecipePropertySet.FURNACE_INPUT).test(stack), false);',

@@ -54,9 +54,9 @@ function fullConfig() {
       { id: 'ruby_furnace_glass', type: 'station', station: 'ruby_furnace', pattern: ['S'], key: { S: 'minecraft:sand' }, result: { id: 'minecraft:glass', count: 1 } },
     ],
     crafters: [
-      { id: 'ruby_table', name: 'Ruby Table', inheritVanilla: true, texture: png(), faceTextures: { front: png(), back: png(), top: png(), bottom: png() }, cols: 4, rows: 2, gridX: 30, gridY: 17, resultX: 132, resultY: 20, hardness: 3.2, resistance: 3.5, sound: 'wood' },
+      { id: 'ruby_table', name: 'Ruby Table', inheritRecipes: true, texture: png(), faceTextures: { front: png(), back: png(), top: png(), bottom: png() }, cols: 4, rows: 2, gridX: 30, gridY: 17, resultX: 132, resultY: 20, hardness: 3.2, resistance: 3.5, sound: 'wood' },
       { id: 'ruby_workbench', name: 'Ruby Workbench', texture: png() },
-      { id: 'ruby_furnace', name: 'Ruby Furnace', kind: 'furnace', burnSpeed: 2.5, inheritVanilla: true, texture: png(), faceTextures: { front: png() }, hardness: 3.5, resistance: 3.5, sound: 'metal' },
+      { id: 'ruby_furnace', name: 'Ruby Furnace', kind: 'furnace', burnSpeed: 2.5, inheritRecipes: true, texture: png(), faceTextures: { front: png() }, hardness: 3.5, resistance: 3.5, sound: 'metal' },
     ],
     rituals: [
       { id: 'golem_shrine', name: 'Golem Shrine', texture: png(), faceTextures: { front: png(), top: png() }, summon: 'minecraft:iron_golem', triggerItem: '', consumeTrigger: false, consumeBlocks: false, layers: [{ dy: 0, rows: ['SSS', 'S S', 'SSS'] }, { dy: 1, rows: [' P '] }], key: { S: 'minecraft:iron_block', P: 'minecraft:carved_pumpkin' }, particle: 'happy_villager', activationSound: 'beacon_activate', hardness: 4, resistance: 6, sound: 'metal' },
@@ -197,7 +197,7 @@ function subsetConfig(kind) {
     base.altar = { id: 'test_altar', name: 'Test Altar', texture: png(), requiredBlock: 'minecraft:iron_block', effect: 'speed', duration: 5, amplifier: 0, particle: 'end_rod', activationSound: 'beacon_activate' };
   } else if (kind === 'crafter') {
     base.crafters = [
-      { id: 'test_table', name: 'Test Table', inheritVanilla: true, texture: png(), cols: 5, rows: 2, gridX: 20, gridY: 24, resultX: 140, resultY: 28 },
+      { id: 'test_table', name: 'Test Table', inheritRecipes: true, texture: png(), cols: 5, rows: 2, gridX: 20, gridY: 24, resultX: 140, resultY: 28 },
       { id: 'test_bench', name: 'Test Bench', texture: png(), cols: 1, rows: 1 },
     ];
     base.recipes = [
@@ -206,7 +206,7 @@ function subsetConfig(kind) {
     ];
   } else if (kind === 'furnace') {
     base.crafters = [
-      { id: 'test_oven', name: 'Test Oven', kind: 'furnace', burnSpeed: 2, inheritVanilla: true, texture: png(), cols: 3, rows: 3 },
+      { id: 'test_oven', name: 'Test Oven', kind: 'furnace', burnSpeed: 2, inheritRecipes: true, texture: png(), cols: 3, rows: 3 },
       { id: 'test_slow_oven', name: 'Test Slow Oven', kind: 'furnace', burnSpeed: 0.5, texture: png(), faceTextures: { front: png(), top: png() } },
     ];
     base.recipes = [

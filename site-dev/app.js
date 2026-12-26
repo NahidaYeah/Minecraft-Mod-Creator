@@ -1177,6 +1177,11 @@
     if (crafterKind(c) === 'furnace') return { cols: 1, rows: 1 };
     return { cols: Math.max(1, Math.min(6, Math.round(numOr(c && c.cols, 3)))), rows: Math.max(1, Math.min(5, Math.round(numOr(c && c.rows, 3)))) };
   }
+  function crafterInheritsRecipes(c) {
+    if (!c) return false;
+    if (c.inheritRecipes !== undefined && c.inheritRecipes !== null) return !!c.inheritRecipes;
+    return !!c.inheritVanilla;
+  }
   var RECIPE_SINGLE_TYPES = { crafting_shapeless: 1, smelting: 1, blasting: 1, smoking: 1, stonecutting: 1 };
   function recipeInterfaceKey(r, key) {
     if (key) return key;
@@ -1486,7 +1491,7 @@
           gridX: Math.round(numOr(c.gridX, 30)), gridY: Math.round(numOr(c.gridY, 17)),
           resultX: Math.round(numOr(c.resultX, 124)), resultY: Math.round(numOr(c.resultY, 35)),
           burnSpeed: kind === 'furnace' ? (isFinite(burnRaw) ? burnRaw : 0) : undefined,
-          inheritVanilla: !!c.inheritVanilla,
+          inheritRecipes: crafterInheritsRecipes(c),
           hardness: numOr(c.hardness, 2.5), resistance: numOr(c.resistance, 2.5), sound: c.sound || (kind === 'furnace' ? 'stone' : 'wood')
         };
       }),
@@ -2517,9 +2522,9 @@
       var fsp = crafterBurnSpeed(stationCrafter);
       var fticks = Math.max(1, Math.ceil(200 / fsp));
       var fsecs = (fticks / 20).toFixed(2).replace(/\.?0+$/, '');
-      body.appendChild(h('div', { class: 'note', text: '该配方只在这座自定义熔炉「' + (stationCrafter.name || stationCrafter.id) + '」中生效：每份原料基础烧制 200 刻，按熔炉燃烧速度 ×' + fsp + ' 计算为 ' + fticks + ' 刻（约 ' + fsecs + ' 秒）；燃烧速度同时影响燃料消耗速度（燃料燃烧时间 ÷' + fsp + '），原版熔炉、高炉、烟熏炉不会识别此配方。' + (stationCrafter.inheritVanilla ? ' 这座熔炉已开启继承原版配方：专属配方优先，未匹配时使用原版烧炼配方（按原版烹饪时间，同样受燃烧速度倍率影响）。' : '') }));
+      body.appendChild(h('div', { class: 'note', text: '该配方只在这座自定义熔炉「' + (stationCrafter.name || stationCrafter.id) + '」中生效：每份原料基础烧制 200 刻，按熔炉燃烧速度 ×' + fsp + ' 计算为 ' + fticks + ' 刻（约 ' + fsecs + ' 秒）；燃烧速度同时影响燃料消耗速度（燃料燃烧时间 ÷' + fsp + '），原版熔炉、高炉、烟熏炉不会识别此配方。' + (crafterInheritsRecipes(stationCrafter) ? ' 这座熔炉已开启继承工作台/熔炉配方：专属配方优先，未匹配时使用熔炉配方（包含本工程普通熔炉配方、原版烧炼配方及数据包 / 其他模组添加的熔炉配方，按各自烹饪时间并受燃烧速度倍率影响）。' : '') }));
     } else if (isStationReady) {
-      body.appendChild(h('div', { class: 'note', text: '该配方只在自定义合成台「' + (stationCrafter.name || stationCrafter.id) + '」中生效：图案会自动裁剪为最小矩形，并在 ' + cols + '×' + rows + ' 网格内任意位置匹配（其余格子必须为空）。斜杠命令和原版工作台不会识别此配方。' + (stationCrafter.inheritVanilla ? ' 这个合成台已开启继承原版配方：专属配方优先，未匹配时按原版工作台配方匹配（受当前网格尺寸限制）。' : '') }));
+      body.appendChild(h('div', { class: 'note', text: '该配方只在自定义合成台「' + (stationCrafter.name || stationCrafter.id) + '」中生效：图案会自动裁剪为最小矩形，并在 ' + cols + '×' + rows + ' 网格内任意位置匹配（其余格子必须为空）。斜杠命令和原版工作台不会识别此配方。' + (crafterInheritsRecipes(stationCrafter) ? ' 这个合成台已开启继承工作台/熔炉配方：专属配方优先，未匹配时使用工作台配方（包含本工程普通工作台配方、原版工作台配方及数据包 / 其他模组添加的工作台配方，受当前网格尺寸限制）。' : '') }));
     } else if (r.type === 'crafting_shapeless') {
       body.appendChild(h('div', { class: 'note', text: '无序合成只使用左侧材料格中的 1 种材料（顺序无关）；可在上方“物品 ID 查询”面板中搜索中文名 / 物品 ID 并填入材料格或产物格。' }));
     } else if (r.type === 'stonecutting') {
@@ -2752,7 +2757,7 @@
     var id = nextId(isFurnace ? 'gem_furnace' : 'gem_table');
     return {
       _key: nk(), kind: isFurnace ? 'furnace' : 'crafting', id: id, name: isFurnace ? '新熔炉' : '新合成台',
-      texture: null, faceTextures: {}, burnSpeed: 1, inheritVanilla: false,
+      texture: null, faceTextures: {}, burnSpeed: 1, inheritRecipes: false,
       cols: 3, rows: 3, gridX: 30, gridY: 17, resultX: 124, resultY: 35,
       hardness: 2.5, resistance: 2.5, sound: isFurnace ? 'stone' : 'wood'
     };
@@ -2764,7 +2769,8 @@
     if (!c.sound) c.sound = c.kind === 'furnace' ? 'stone' : 'wood';
     delete c.guiTexture;
     normalizeFaceTextures(c, 'faceTextures');
-    c.inheritVanilla = !!c.inheritVanilla;
+    c.inheritRecipes = crafterInheritsRecipes(c);
+    delete c.inheritVanilla;
     if (c.burnSpeed === undefined || c.burnSpeed === null || c.burnSpeed === '' || !isFinite(Number(c.burnSpeed))) c.burnSpeed = 1;
     if (c.cols === undefined || c.cols === '') c.cols = 3;
     if (c.rows === undefined || c.rows === '') c.rows = 3;
@@ -3136,12 +3142,13 @@
           }
         }
         function refreshNote() {
+          var inheritRecipes = crafterInheritsRecipes(c);
           if (isFurnace) {
             var sp = crafterBurnSpeed(c);
             var ticks = Math.max(1, Math.ceil(200 / sp));
             var secs = (ticks / 20).toFixed(2).replace(/\.?0+$/, '');
             var coal = Math.max(1, Math.ceil(1600 / sp));
-            noteEl.textContent = 'ID：' + ns + ':' + c.id + '；类型：熔炉；燃烧速度 ×' + sp + '：自定义配方每份基础烧制 200 刻 → ' + ticks + ' 刻（约 ' + secs + ' 秒）' + (c.inheritVanilla ? '，继承的原版烧炼配方按原版烹饪时间（通常 200 刻）同样按倍率缩放' : '') + '；燃料燃烧时间 ÷' + sp + '（如煤炭 1600 → ' + coal + ' 刻，约 ' + Math.max(1, Math.floor(coal / ticks)) + ' 份/个）；继承原版配方：' + (c.inheritVanilla ? '已开启（专属配方优先）' : '未开启（仅专属配方）') + '。使用原版熔炉界面：输入槽 (56,17)、燃料槽 (56,53)、产物槽 (116,35)。';
+            noteEl.textContent = 'ID：' + ns + ':' + c.id + '；类型：熔炉；燃烧速度 ×' + sp + '：自定义配方每份基础烧制 200 刻 → ' + ticks + ' 刻（约 ' + secs + ' 秒）' + (inheritRecipes ? '，继承的熔炉配方按各自烹饪时间同样按倍率缩放' : '') + '；燃料燃烧时间 ÷' + sp + '（如煤炭 1600 → ' + coal + ' 刻，约 ' + Math.max(1, Math.floor(coal / ticks)) + ' 份/个）；继承工作台/熔炉配方：' + (inheritRecipes ? '已开启（专属配方优先，自动生效本工程及外部熔炉配方）' : '未开启（仅专属配方）') + '。使用原版熔炉界面：输入槽 (56,17)、燃料槽 (56,53)、产物槽 (116,35)。';
             return;
           }
           var dims = crafterDims(c);
@@ -3151,7 +3158,7 @@
           var compactRange = compact ? (73 - lay.rows * step) : 0;
           var itemSize = step - 2;
           var bgNote = Gen.isDefaultCrafterLayout(c) ? '当前使用原版工作台背景（与原版 3×3 布局完全对齐）。' : '当前将自动生成适配该网格/坐标的 176×166 背景' + (compact ? '（' + lay.rows + ' 行紧凑槽位：每格 ' + step + 'px、物品图标 ' + itemSize + '×' + itemSize + '、点击 / 悬停范围 ' + step + '×' + step + '）' : '') + '。';
-          noteEl.textContent = 'ID：' + ns + ':' + c.id + '；网格 ' + dims.cols + '×' + dims.rows + '（' + (dims.cols * step) + '×' + (dims.rows * step) + ' 像素）位于 (' + lay.gridX + ',' + lay.gridY + ')' + (compact ? '，' + lay.rows + ' 行紧凑槽位每格 ' + step + 'px、Y 需为 15-' + compactRange : '') + '，产物槽位于 (' + lay.resultX + ',' + lay.resultY + ')。GUI 尺寸固定 176×166，玩家背包固定在 y=84 以下；' + bgNote + '继承原版合成表：' + (c.inheritVanilla ? '已开启（专属配方优先，受当前网格尺寸限制）' : '未开启（仅专属配方）') + '。';
+          noteEl.textContent = 'ID：' + ns + ':' + c.id + '；网格 ' + dims.cols + '×' + dims.rows + '（' + (dims.cols * step) + '×' + (dims.rows * step) + ' 像素）位于 (' + lay.gridX + ',' + lay.gridY + ')' + (compact ? '，' + lay.rows + ' 行紧凑槽位每格 ' + step + 'px、Y 需为 15-' + compactRange : '') + '，产物槽位于 (' + lay.resultX + ',' + lay.resultY + ')。GUI 尺寸固定 176×166，玩家背包固定在 y=84 以下；' + bgNote + '继承工作台/熔炉配方：' + (inheritRecipes ? '已开启（专属配方优先，自动生效本工程及外部工作台配方，受当前网格尺寸限制）' : '未开启（仅专属配方）') + '。';
           refreshGuiPreview();
         }
         if (isFurnace) {
@@ -3172,10 +3179,10 @@
             numField('抗爆性', c, 'resistance', { min: 0, step: '0.5' })));
         }
         box.appendChild(h('div', { style: 'margin-top:12px' },
-          checkRow('继承原版配方（' + (isFurnace ? '熔炉烧炼' : '工作台合成') + '）', c, 'inheritVanilla', {
+          checkRow('继承工作台/熔炉配方（' + (isFurnace ? '熔炉烧炼' : '工作台合成') + '）', c, 'inheritRecipes', {
             tip: isFurnace
-              ? '开启后，除专属配方外，还会识别原版熔炉的烧炼配方（包含数据包 / 其他模组添加的熔炉配方）；专属配方优先。继承的配方按其原版烹饪时间计算，并同样受燃烧速度倍率与燃料速度倍率影响。'
-              : '开启后，除专属配方外，还会识别原版工作台的合成配方（有序 / 无序与特殊合成配方，包含数据包 / 其他模组添加的配方）；专属配方优先。原版配方需能放入当前网格列数 × 行数。',
+              ? '开启后，除专属配方外，这座熔炉会自动继承所有熔炉配方：包括本工程在配方页添加的普通熔炉配方、原版烧炼配方，以及数据包 / 其他模组添加到熔炉的配方；专属配方优先。无需再为普通熔炉配方单独创建专属配方。继承的配方按各自烹饪时间计算，并同样受燃烧速度倍率与燃料速度倍率影响。'
+              : '开启后，除专属配方外，这张合成台会自动继承所有工作台配方：包括本工程在配方页添加的普通工作台配方、原版工作台配方，以及数据包 / 其他模组添加到工作台的配方（有序 / 无序 / 特殊合成）；专属配方优先。无需再为普通工作台配方单独创建专属配方。继承的配方图案需能放入当前网格列数 × 行数。',
             onChange: function () { syncCrafterRecipes(c); refreshNote(); }
           })));
         box.appendChild(h('div', { style: 'margin-top:12px' },
@@ -4393,7 +4400,7 @@
 
   function buildRecipesSection() {
     var addBtn = h('button', { class: 'btn primary small', type: 'button', text: '+ 添加配方', onclick: function () { addRecipe(); } });
-    var sec = sectionShell('recipes', '05', '合成与加工配方', '有序合成使用 3×3 可视化网格编辑器；同时支持无序合成、熔炼、高炉、烟熏炉、切石机，以及自动检测到的自定义合成台 / 熔炉（合成台配方使用自定义网格，熔炉配方为单原料烧制并读取熔炉的燃烧速度）。原版配方输出为 JSON 数据包，自定义功能方块配方编译进对应方块的匹配逻辑。', addBtn);
+    var sec = sectionShell('recipes', '05', '合成与加工配方', '有序合成使用 3×3 可视化网格编辑器；同时支持无序合成、熔炼、高炉、烟熏炉、切石机，以及自动检测到的自定义合成台 / 熔炉（合成台配方使用自定义网格，熔炉配方为单原料烧制并读取熔炉的燃烧速度）。原版配方输出为 JSON 数据包，自定义功能方块配方编译进对应方块的匹配逻辑；开启“继承工作台/熔炉配方”的合成台 / 熔炉会自动继承本工程及其他来源添加的工作台 / 熔炉配方。', addBtn);
     recipeListEl = h('div', { class: 'card-list' });
     sec.appendChild(recipeListEl);
     renderRecipes();
@@ -5424,8 +5431,8 @@
       S.crop = { id: 'ruby_crop', name: '红宝石作物', seedsId: 'ruby_seeds', seedsName: '红宝石种子', seedsTexture: tSeeds, textures: [tCrop0, tCrop1, tCrop2, tCrop3], product: 'rubymod:ruby', hardness: 0, sound: 'crop' };
       S.altar = { id: 'ruby_altar', name: '红宝石祭坛', texture: tAltar, requiredBlock: 'minecraft:gold_block', effect: 'regeneration', duration: 10, amplifier: 0, particle: 'happy_villager', activationSound: 'amethyst_chime', hardness: 3.5, resistance: 3.5, sound: 'stone' };
       S.crafters = [
-        { _key: nk(), kind: 'crafting', id: 'ruby_table', name: '红宝石合成台', texture: tChest, cols: 3, rows: 3, gridX: 30, gridY: 17, resultX: 124, resultY: 35, burnSpeed: 1, inheritVanilla: true, hardness: 2.5, resistance: 2.5, sound: 'wood' },
-        { _key: nk(), kind: 'furnace', id: 'ruby_furnace', name: '红宝石熔炉', texture: tFurnace, cols: 3, rows: 3, gridX: 30, gridY: 17, resultX: 124, resultY: 35, burnSpeed: 2, inheritVanilla: true, hardness: 3.5, resistance: 3.5, sound: 'stone' }
+        { _key: nk(), kind: 'crafting', id: 'ruby_table', name: '红宝石合成台', texture: tChest, cols: 3, rows: 3, gridX: 30, gridY: 17, resultX: 124, resultY: 35, burnSpeed: 1, inheritRecipes: true, hardness: 2.5, resistance: 2.5, sound: 'wood' },
+        { _key: nk(), kind: 'furnace', id: 'ruby_furnace', name: '红宝石熔炉', texture: tFurnace, cols: 3, rows: 3, gridX: 30, gridY: 17, resultX: 124, resultY: 35, burnSpeed: 2, inheritRecipes: true, hardness: 3.5, resistance: 3.5, sound: 'stone' }
       ];
       S.rituals = [
         { _key: nk(), id: 'ruby_ritual', name: '红宝石召唤仪式', texture: tAltar, summon: 'minecraft:iron_golem', triggerItem: 'rubymod:ruby', consumeTrigger: true, consumeBlocks: false, layers: [{ dy: -2, rows: ['III'] }, { dy: -1, rows: [' I '] }], keys: [{ symbol: 'I', block: 'minecraft:iron_block' }], particle: 'happy_villager', activationSound: 'beacon_activate', hardness: 3.5, resistance: 3.5, sound: 'stone' }
