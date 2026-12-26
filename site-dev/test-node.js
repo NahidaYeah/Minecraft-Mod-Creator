@@ -1,6 +1,8 @@
 /* Node test harness: generates test projects from gen.js into tools/gen264 (compile-verified with local Fabric jars). */
 const fs = require('fs');
 const path = require('path');
+global.window = global;
+require('./vanilla-extra.js');
 const gen = require('./gen.js');
 
 const ROOT = path.resolve(__dirname, '..');
@@ -32,7 +34,7 @@ function fullConfig() {
     ],
     blocks: [
       { id: 'ruby_block', name: 'Block of Ruby', shape: 'cube_all', texture: png(), hardness: 5, resistance: 6, sound: 'metal', light: 7, requiresTool: true, toolType: 'pickaxe', tier: 'iron', drops: { mode: 'self', count: 1 } },
-      { id: 'ruby_ore', name: 'Ruby Ore', shape: 'cube_all', texture: png(), hardness: 3, resistance: 3, sound: 'stone', light: 0, requiresTool: true, toolType: 'pickaxe', tier: 'stone', drops: { mode: 'item', item: 'modgen:ruby', count: 2 } },
+      { id: 'ruby_ore', name: 'Ruby Ore', shape: 'cube_all', texture: png(), hardness: 3, resistance: 3, sound: 'stone', light: 0, requiresTool: true, toolType: 'pickaxe', tier: 'stone', drops: { mode: 'item', item: 'modgen:ruby', count: 2 }, naturalGeneration: { enabled: true, dimension: 'overworld', veinSize: 9, veinsPerChunk: 6, minY: -64, maxY: 64, discardChance: 0.25 } },
       { id: 'ruby_flower', name: 'Ruby Flower', shape: 'cross', texture: png(), hardness: 0, resistance: 0, sound: 'grass', light: 0, requiresTool: false, drops: { mode: 'self', count: 1 }, toolType: 'hoe' },
       { id: 'ruby_slab', name: 'Ruby Slab', shape: 'slab', texture: png(), hardness: 5, resistance: 6, sound: 'metal', light: 0, requiresTool: true, toolType: 'pickaxe', tier: 'iron', drops: { mode: 'self', count: 1 } },
       { id: 'ruby_stairs', name: 'Ruby Stairs', shape: 'stairs', texture: png(), hardness: 5, resistance: 6, sound: 'metal', light: 0, requiresTool: true, toolType: 'pickaxe', tier: 'diamond', drops: { mode: 'self', count: 1 } },
@@ -80,6 +82,38 @@ function fullConfig() {
       itemMaxStack: { enabled: true, items: [{ item: 'minecraft:ender_pearl', max: 64 }, { item: 'minecraft:egg', max: 64 }] },
       mobMaxHealth: { enabled: true, multiplier: 1.5, mobs: ['minecraft:zombie', 'minecraft:creeper'] },
     },
+    vanillaMobs: [
+      { id: 'minecraft:zombie', health: 30, behavior: 'keep', variant: '', dropsMode: 'edit', removeItems: ['minecraft:rotten_flesh'], drops: [{ item: 'modgen:ruby', min: 1, max: 2, probability: 0.5 }] },
+      { id: 'minecraft:creeper', behavior: 'passive', dropsMode: 'keep' },
+      { id: 'minecraft:cow', behavior: 'neutral', variant: 'warm', dropsMode: 'replace', drops: [{ item: 'modgen:ruby', min: 1, max: 3, probability: 1 }] },
+      { id: 'minecraft:pig', behavior: 'hostile', variant: 'cold', dropsMode: 'edit', removeItems: ['minecraft:porkchop'], drops: [{ item: 'modgen:ruby', min: 1, max: 1, probability: 0.25 }] },
+      { id: 'minecraft:enderman', behavior: 'neutral' },
+      { id: 'minecraft:chicken', variant: 'temperate' },
+      { id: 'minecraft:cat', variant: 'calico' },
+      { id: 'minecraft:wolf', variant: 'snowy' },
+      { id: 'minecraft:frog', variant: 'warm' },
+      { id: 'minecraft:sheep', variant: 'red', dropsMode: 'edit', removeItems: ['minecraft:red_wool', 'minecraft:mutton'] },
+      { id: 'minecraft:axolotl', variant: 'blue' },
+      { id: 'minecraft:horse', variant: 'white' },
+      { id: 'minecraft:rabbit', variant: 'gold' },
+      { id: 'minecraft:fox', variant: 'snow' },
+      { id: 'minecraft:parrot', variant: 'red_blue' },
+      { id: 'minecraft:mooshroom', variant: 'brown' },
+      { id: 'minecraft:llama', variant: 'creamy' },
+      { id: 'minecraft:trader_llama', variant: 'brown' },
+      { id: 'minecraft:shulker', variant: 'magenta' },
+    ],
+    vanillaRecipes: [
+      { recipeId: 'minecraft:bread', action: 'disable' },
+      { recipeId: 'minecraft:torch', action: 'modify', setResult: true, resultId: 'minecraft:redstone_torch', resultCount: 2, replacements: [{ from: 'minecraft:coal', to: 'minecraft:charcoal' }] },
+      { recipeId: 'minecraft:crafting_table', action: 'modify', replacements: [{ from: '#minecraft:planks', to: 'modgen:ruby_block' }] },
+      { recipeId: 'minecraft:brewing/potion_awkward_blaze_powder', action: 'modify', replacements: [{ from: 'minecraft:blaze_powder', to: 'modgen:ruby' }] },
+    ],
+    chestLoot: [
+      { table: 'simple_dungeon', mode: 'edit', removeItems: ['minecraft:diamond'], drops: [{ item: 'modgen:ruby', min: 1, max: 3, probability: 0.5 }] },
+      { table: 'village/village_armorer', mode: 'replace', drops: [{ item: 'modgen:ruby', min: 2, max: 4, probability: 1 }] },
+      { table: 'trial_chambers/reward', mode: 'edit', removeItems: ['minecraft:emerald'] },
+    ],
     customModels: [
       { target: 'models/item/ruby', json: '{"parent":"minecraft:item/generated","textures":{"layer0":"minecraft:item/diamond"}}' },
       { target: 'models/block/ruby_block', json: '{"parent":"minecraft:block/cube_all","textures":{"all":"minecraft:block/diamond_block"}}' },
@@ -247,6 +281,29 @@ function subsetConfig(kind) {
       itemMaxStack: { enabled: true, items: [{ item: 'minecraft:ender_pearl', max: 16 }] },
       mobMaxHealth: { enabled: true, multiplier: 2, mobs: ['minecraft:zombie'] },
     };
+  } else if (kind === 'worldgen') {
+    base.blocks = [
+      { id: 'nether_ruby', name: 'Nether Ruby', shape: 'cube_all', texture: png(), naturalGeneration: { enabled: true, dimension: 'nether', veinSize: 6, veinsPerChunk: 3, minY: 8, maxY: 120, discardChance: 0 } },
+      { id: 'end_ruby', name: 'End Ruby', shape: 'cube_all', texture: png(), naturalGeneration: { enabled: true, dimension: 'end', veinSize: 5, veinsPerChunk: 2, minY: 10, maxY: 200, discardChance: 1 } },
+      { id: 'disabled_ruby', name: 'Disabled Ruby', shape: 'cube_all', texture: png(), naturalGeneration: { enabled: false, dimension: 'overworld', veinSize: 999, veinsPerChunk: -5, minY: 500, maxY: -500, discardChance: 5 } },
+    ];
+  } else if (kind === 'vanilla') {
+    base.vanillaMobs = [
+      { id: 'minecraft:zombie', health: 45, behavior: 'passive', variant: '', dropsMode: 'keep' },
+      { id: 'minecraft:skeleton', health: 12, behavior: 'neutral', variant: '', dropsMode: 'replace', drops: [{ item: 'minecraft:bone', min: 2, max: 4, probability: 1 }] },
+      { id: 'minecraft:pig', behavior: 'hostile', variant: 'cold', dropsMode: 'edit', removeItems: ['minecraft:porkchop'], drops: [{ item: 'minecraft:carrot', min: 1, max: 2, probability: 0.75 }] },
+      { id: 'minecraft:cat', variant: 'all_black', dropsMode: 'keep' },
+      { id: 'minecraft:shulker', variant: 'none', dropsMode: 'keep' },
+    ];
+    base.vanillaRecipes = [
+      { recipeId: 'bread', action: 'disable' },
+      { recipeId: 'stick', action: 'modify', setResult: true, resultId: 'minecraft:torch', resultCount: 4 },
+      { recipeId: 'oak_planks', action: 'modify', replacements: [{ from: '#minecraft:oak_logs', to: 'minecraft:stone' }] },
+    ];
+    base.chestLoot = [
+      { table: 'abandoned_mineshaft', mode: 'edit', removeItems: ['minecraft:name_tag'], drops: [{ item: 'minecraft:emerald', min: 1, max: 2, probability: 0.5 }] },
+      { table: 'chests/end_city_treasure', mode: 'replace', drops: [] },
+    ];
   }
   return base;
 }

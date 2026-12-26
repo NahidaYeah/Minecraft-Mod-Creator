@@ -12,6 +12,7 @@
       items: [], blocks: [], recipes: [], mobs: [],
       container: null, redstone: null, crop: null, altar: null,
       crafters: [], rituals: [],
+      vanillaMobs: [], vanillaRecipes: [], chestLoot: [],
       mixins: {
         blockBreakSpeed: { enabled: false, multiplier: 2, blocks: [] },
         itemMaxStack: { enabled: false, items: [] },
@@ -196,6 +197,33 @@
     'minecraft:polar_bear': '北极熊', 'minecraft:zombified_piglin': '僵尸猪灵', 'minecraft:wither': '凋灵', 'minecraft:ender_dragon': '末影龙',
     'minecraft:panda': '熊猫', 'minecraft:goat': '山羊', 'minecraft:llama': '羊驼', 'minecraft:camel': '骆驼', 'minecraft:sniffer': '嗅探兽',
     'minecraft:evoker': '唤魔者', 'minecraft:vindicator': '卫道士', 'minecraft:shulker': '潜影贝', 'minecraft:ghast': '恶魂', 'minecraft:zoglin': '僵尸疣猪兽'
+  };
+  var VEXTRA = window.VANILLA_EXTRA || { recipes: {}, chests: {}, entities: {}, mobs: [] };
+  var VEXTRA_MOB_LIST = Array.isArray(VEXTRA.mobs) ? VEXTRA.mobs.slice() : [];
+  var VEXTRA_MOB_BY_ID = {};
+  VEXTRA_MOB_LIST.forEach(function (m) { if (m && m.id) VEXTRA_MOB_BY_ID[m.id] = m; });
+  var VEXTRA_RECIPE_IDS = Object.keys(VEXTRA.recipes || {}).sort();
+  var VEXTRA_CHEST_IDS = Object.keys(VEXTRA.chests || {}).sort();
+  var CHEST_LABELS = {
+    'abandoned_camp_common_chest': '废弃营地普通箱', 'abandoned_camp_secret_chest': '废弃营地隐秘箱', 'abandoned_mineshaft': '废弃矿井',
+    'ancient_city': '远古城市', 'ancient_city_ice_box': '远古城市冰窖', 'bastion_bridge': '堡垒遗迹桥', 'bastion_hoglin_stable': '堡垒遗迹疣猪兽棚',
+    'bastion_other': '堡垒遗迹其他', 'bastion_treasure': '堡垒遗迹藏宝室', 'buried_treasure': '埋藏的宝藏', 'desert_pyramid': '沙漠神殿',
+    'end_city_treasure': '末地城宝藏', 'igloo_chest': '雪屋', 'jungle_temple': '丛林神庙', 'jungle_temple_dispenser': '丛林神庙发射器',
+    'nether_bridge': '下界要塞', 'pillager_outpost': '掠夺者前哨站', 'ruined_portal': '废弃传送门', 'shipwreck_map': '沉船地图箱',
+    'shipwreck_supply': '沉船补给箱', 'shipwreck_treasure': '沉船宝藏箱', 'simple_dungeon': '地牢', 'spawn_bonus_chest': '奖励箱',
+    'stronghold_corridor': '要塞走廊', 'stronghold_crossing': '要塞交叉厅', 'stronghold_library': '要塞图书馆',
+    'trial_chambers/corridor': '试炼密室走廊', 'trial_chambers/entrance': '试炼密室入口', 'trial_chambers/intersection': '试炼密室交叉口',
+    'trial_chambers/intersection_barrel': '试炼密室交叉口木桶', 'trial_chambers/reward': '试炼密室奖励箱', 'trial_chambers/reward_common': '试炼密室普通奖励',
+    'trial_chambers/reward_ominous': '试炼密室不祥奖励', 'trial_chambers/reward_ominous_common': '试炼密室不祥普通奖励',
+    'trial_chambers/reward_ominous_rare': '试炼密室不祥稀有奖励', 'trial_chambers/reward_ominous_unique': '试炼密室不祥独特奖励',
+    'trial_chambers/reward_rare': '试炼密室稀有奖励', 'trial_chambers/reward_unique': '试炼密室独特奖励', 'trial_chambers/supply': '试炼密室补给箱',
+    'underwater_ruin_big': '大型水下遗迹', 'underwater_ruin_small': '小型水下遗迹', 'woodland_mansion': '林地府邸',
+    'village/village_armorer': '村庄盔甲匠', 'village/village_butcher': '村庄屠夫', 'village/village_cartographer': '村庄制图师',
+    'village/village_desert_house': '村庄沙漠住宅', 'village/village_fisher': '村庄渔夫', 'village/village_fletcher': '村庄制箭师',
+    'village/village_mason': '村庄石匠', 'village/village_plains_house': '村庄平原住宅', 'village/village_savanna_house': '村庄热带草原住宅',
+    'village/village_shepherd': '村庄牧羊人', 'village/village_snowy_house': '村庄雪原住宅', 'village/village_taiga_house': '村庄针叶林住宅',
+    'village/village_tannery': '村庄皮匠', 'village/village_temple': '村庄神庙', 'village/village_toolsmith': '村庄工具匠',
+    'village/village_weaponsmith': '村庄武器匠'
   };
   var MIXIN_BLOCK_PRESETS = [
     ['stone', '石头'], ['deepslate', '深板岩'], ['cobblestone', '圆石'], ['granite', '花岗岩'], ['diorite', '闪长岩'], ['andesite', '安山岩'],
@@ -1352,6 +1380,126 @@
     if (recipeListEl) renderRecipes();
   }
 
+  // ---------------------------------------------------------------- vanilla tweaks helpers
+  function vanillaMobShort(id) { var s = String(id || '').trim(); if (s.indexOf('minecraft:') === 0) s = s.slice(10); return s; }
+  function vanillaMobFullId(id) { var s = vanillaMobShort(id); return s ? 'minecraft:' + s : ''; }
+  function vanillaRecipeKey(id) { var s = String(id || '').trim(); if (s.indexOf('minecraft:') === 0) s = s.slice(10); return s; }
+  function vanillaChestKey(id) {
+    var s = String(id || '').trim();
+    if (s.indexOf('minecraft:chests/') === 0) s = s.slice('minecraft:chests/'.length);
+    else if (s.indexOf('chests/') === 0) s = s.slice('chests/'.length);
+    else if (s.indexOf('minecraft:') === 0) s = s.slice(10);
+    return s;
+  }
+  function defaultGenerationRange(dim) {
+    if (dim === 'nether' || dim === 'end') return { minY: 0, maxY: 128 };
+    return { minY: -64, maxY: 64 };
+  }
+  function defaultNaturalGeneration() {
+    var r = defaultGenerationRange('overworld');
+    return { enabled: false, dimension: 'overworld', veinSize: 9, veinsPerChunk: 4, minY: r.minY, maxY: r.maxY, discardChance: 0 };
+  }
+  function normalizeNaturalGeneration(ng) {
+    var d = defaultNaturalGeneration();
+    if (!ng || typeof ng !== 'object') return d;
+    var dim = Gen.VANILLA_DIMENSIONS[ng.dimension] ? ng.dimension : 'overworld';
+    return {
+      enabled: !!ng.enabled, dimension: dim,
+      veinSize: ng.veinSize === undefined || ng.veinSize === null ? d.veinSize : ng.veinSize,
+      veinsPerChunk: ng.veinsPerChunk === undefined || ng.veinsPerChunk === null ? d.veinsPerChunk : ng.veinsPerChunk,
+      minY: ng.minY === undefined || ng.minY === null ? defaultGenerationRange(dim).minY : ng.minY,
+      maxY: ng.maxY === undefined || ng.maxY === null ? defaultGenerationRange(dim).maxY : ng.maxY,
+      discardChance: ng.discardChance === undefined || ng.discardChance === null ? 0 : ng.discardChance
+    };
+  }
+  function normalizeVanillaMob(vm) {
+    var o = {
+      _key: (vm && vm._key) || nk(),
+      id: vm && vm.id ? vanillaMobFullId(vm.id) : 'minecraft:zombie',
+      health: vm && vm.health !== undefined && vm.health !== null ? vm.health : '',
+      behavior: vm && vm.behavior ? vm.behavior : 'keep',
+      variant: vm && vm.variant ? String(vm.variant) : '',
+      dropsMode: vm && vm.dropsMode ? vm.dropsMode : 'keep',
+      removeItems: Array.isArray(vm && vm.removeItems) ? vm.removeItems.slice() : [],
+      drops: Array.isArray(vm && vm.drops) ? vm.drops.map(function (d) { return { item: (d && d.item) || '', min: d && d.min !== undefined ? d.min : 1, max: d && d.max !== undefined ? d.max : 1, probability: d && d.probability !== undefined && d.probability !== null ? d.probability : 1 }; }) : []
+    };
+    if (!VEXTRA_MOB_BY_ID[vanillaMobShort(o.id)]) o.id = VEXTRA_MOB_LIST.length ? 'minecraft:' + VEXTRA_MOB_LIST[0].id : 'minecraft:zombie';
+    var vmeta = Gen.VANILLA_MOB_VARIANTS[vanillaMobShort(o.id)];
+    if (!vmeta && o.variant) o.variant = '';
+    if (vmeta && o.variant && !vmeta.values.some(function (v) { return v[0] === o.variant; })) o.variant = '';
+    if (['keep', 'passive', 'neutral', 'hostile'].indexOf(o.behavior) < 0) o.behavior = 'keep';
+    if (['keep', 'edit', 'replace'].indexOf(o.dropsMode) < 0) o.dropsMode = 'keep';
+    return o;
+  }
+  function normalizeVanillaRecipe(vr) {
+    return {
+      _key: (vr && vr._key) || nk(),
+      recipeId: vr && vr.recipeId ? String(vr.recipeId) : '',
+      action: vr && vr.action === 'modify' ? 'modify' : 'disable',
+      setResult: !!(vr && vr.setResult),
+      resultId: vr && vr.resultId ? String(vr.resultId) : '',
+      resultCount: vr && vr.resultCount !== undefined && vr.resultCount !== null ? vr.resultCount : '',
+      replacements: Array.isArray(vr && vr.replacements) ? vr.replacements.map(function (rp) { return { from: (rp && rp.from) || '', to: (rp && rp.to) || '' }; }) : []
+    };
+  }
+  function normalizeChestLoot(cl) {
+    var table = cl && cl.table ? vanillaChestKey(cl.table) : '';
+    if (!VEXTRA.chests[table]) table = VEXTRA_CHEST_IDS.length ? VEXTRA_CHEST_IDS[0] : '';
+    return {
+      _key: (cl && cl._key) || nk(), table: table, mode: cl && cl.mode === 'replace' ? 'replace' : 'edit',
+      removeItems: Array.isArray(cl && cl.removeItems) ? cl.removeItems.slice() : [],
+      drops: Array.isArray(cl && cl.drops) ? cl.drops.map(function (d) { return { item: (d && d.item) || '', min: d && d.min !== undefined ? d.min : 1, max: d && d.max !== undefined ? d.max : 1, probability: d && d.probability !== undefined && d.probability !== null ? d.probability : 1 }; }) : []
+    };
+  }
+  function vanillaCount() {
+    return (S.vanillaMobs || []).length + (S.vanillaRecipes || []).length + (S.chestLoot || []).length;
+  }
+  function vanillaBehaviorLabel(v) {
+    return { keep: '不修改', passive: '被动', neutral: '中立', hostile: '敌对' }[v] || '不修改';
+  }
+  function vanillaRecipeTypeLabel(type) {
+    var map = {
+      crafting_shaped: '工作台·有序', crafting_shapeless: '工作台·无序', crafting_transmute: '合成转换', crafting_imbue: '合成注魔', crafting_dye: '合成染色',
+      crafting_decorated_pot: '饰纹陶罐', crafting_special_bannerduplicate: '旗帜复制', crafting_special_bookcloning: '成书复制',
+      crafting_special_firework_rocket: '烟花火箭', crafting_special_firework_star: '烟花之星', crafting_special_firework_star_fade: '烟花淡化',
+      crafting_special_mapextending: '地图扩展', crafting_special_repairitem: '物品修复', crafting_special_shielddecoration: '盾牌装饰',
+      smelting: '熔炉', blasting: '高炉', smoking: '烟熏炉', campfire_cooking: '营火', stonecutting: '切石机',
+      smithing_transform: '锻造转换', smithing_trim: '锻造纹饰', brewing: '酿造'
+    };
+    var key = String(type || '').replace(/^minecraft:/, '');
+    return map[key] || key || '未知类型';
+  }
+  function vanillaRecipeOutputId(rec) {
+    if (rec && rec.result && typeof rec.result === 'object' && rec.result.id) return rec.result.id;
+    if (rec && rec.output && typeof rec.output === 'object' && rec.output.id) return rec.output.id;
+    return '';
+  }
+  function vanillaItemName(id) {
+    if (!id) return '';
+    var short = String(id).replace(/^minecraft:/, '');
+    return (VANILLA_INDEX[short] && VANILLA_INDEX[short].name) || String(id);
+  }
+  function vanillaChestLabel(key) { return CHEST_LABELS[key] || key; }
+  function vanillaMobLabel(shortId) {
+    var m = VEXTRA_MOB_BY_ID[shortId];
+    if (!m) return shortId;
+    return (m.zh ? m.zh + ' ' : '') + (m.en || m.id) + '（' + m.id + '）';
+  }
+  function vanillaRecipeOptionLabel(rid) {
+    var rec = VEXTRA.recipes[rid] || {};
+    var out = vanillaRecipeOutputId(rec);
+    return rid + ' · ' + vanillaRecipeTypeLabel(rec.type) + (out ? ' · ' + vanillaItemName(out) : '');
+  }
+  function vanillaDropsForConfig(list) {
+    return (list || []).filter(function (d) { return d && d.item && String(d.item).trim(); }).map(function (d) {
+      var chance = d.probability === undefined || d.probability === null || d.probability === '' ? 1 : Number(d.probability);
+      return { item: String(d.item).trim(), min: numOr(d.min, 1), max: numOr(d.max, 1), probability: chance };
+    });
+  }
+  function vanillaRemoveItemsForConfig(list) {
+    return (list || []).map(function (s) { return String(s || '').trim(); }).filter(Boolean);
+  }
+
   function buildConfig() {
     var mod = S.mod;
     var cfg = {
@@ -1390,12 +1538,25 @@
         };
       }),
       blocks: S.blocks.map(function (b) {
-        return {
+        var ng = b.naturalGeneration || {};
+        var out = {
           id: String(b.id || '').trim(), name: b.name || '', shape: b.shape, texture: b.texture ? b.texture.bytes : null,
           hardness: numOr(b.hardness, 3), resistance: b.resistance === '' || b.resistance === undefined ? numOr(b.hardness, 3) : Number(b.resistance),
           sound: b.sound, light: numOr(b.light, 0), requiresTool: !!b.requiresTool, toolType: b.toolType, tier: b.tier,
           drops: { mode: b.drops.mode || 'self', item: String(b.drops.item || '').trim(), count: numOr(b.drops.count, 1) }
         };
+        if (ng.enabled) {
+          var wgDim = ng.dimension || 'overworld';
+          var wgRange = defaultGenerationRange(wgDim);
+          out.naturalGeneration = {
+            enabled: true, dimension: wgDim,
+            veinSize: numOr(ng.veinSize, 9), veinsPerChunk: numOr(ng.veinsPerChunk, 4),
+            minY: ng.minY === '' || ng.minY === undefined ? wgRange.minY : Number(ng.minY),
+            maxY: ng.maxY === '' || ng.maxY === undefined ? wgRange.maxY : Number(ng.maxY),
+            discardChance: ng.discardChance === '' || ng.discardChance === undefined ? 0 : Number(ng.discardChance)
+          };
+        }
+        return out;
       }),
       recipes: S.recipes.map(function (r) {
         var res = { id: String((r.result && r.result.id) || '').trim(), count: numOr(r.result && r.result.count, 1) };
@@ -1514,6 +1675,35 @@
         itemMaxStack: { enabled: !!S.mixins.itemMaxStack.enabled, items: (S.mixins.itemMaxStack.items || []).filter(function (it) { return it.item && String(it.item).trim(); }).map(function (it) { return { item: String(it.item).trim(), max: numOr(it.max, 64) }; }) },
         mobMaxHealth: { enabled: !!S.mixins.mobMaxHealth.enabled, multiplier: numOr(S.mixins.mobMaxHealth.multiplier, 2), mobs: (S.mixins.mobMaxHealth.mobs || []).slice() }
       },
+      vanillaMobs: (S.vanillaMobs || []).map(function (vm) {
+        return {
+          id: vanillaMobFullId(vm.id),
+          health: vm.health === '' || vm.health === undefined || vm.health === null ? null : Number(vm.health),
+          behavior: vm.behavior || 'keep',
+          variant: vm.variant || '',
+          dropsMode: vm.dropsMode || 'keep',
+          removeItems: vanillaRemoveItemsForConfig(vm.removeItems),
+          drops: vanillaDropsForConfig(vm.drops)
+        };
+      }),
+      vanillaRecipes: (S.vanillaRecipes || []).map(function (vr) {
+        return {
+          recipeId: String(vr.recipeId || '').trim(),
+          action: vr.action === 'modify' ? 'modify' : 'disable',
+          setResult: !!vr.setResult,
+          resultId: String(vr.resultId || '').trim(),
+          resultCount: vr.resultCount === '' || vr.resultCount === undefined || vr.resultCount === null ? '' : Number(vr.resultCount),
+          replacements: (vr.replacements || []).map(function (rp) { return { from: String((rp && rp.from) || '').trim(), to: String((rp && rp.to) || '').trim() }; }).filter(function (rp) { return rp.from || rp.to; })
+        };
+      }),
+      chestLoot: (S.chestLoot || []).map(function (cl) {
+        return {
+          table: cl.table,
+          mode: cl.mode === 'replace' ? 'replace' : 'edit',
+          removeItems: cl.mode === 'replace' ? [] : vanillaRemoveItemsForConfig(cl.removeItems),
+          drops: vanillaDropsForConfig(cl.drops)
+        };
+      }),
       customModels: S.customModels.map(function (cm) { return { target: String(cm.target || '').trim(), json: cm.json }; })
     };
     return cfg;
@@ -1542,6 +1732,18 @@
       (m.drops || []).forEach(function (d) { d.item = fix(d.item); });
       if (m.aggro) m.aggro.equipmentItem = fix(m.aggro.equipmentItem);
     });
+    (S.vanillaMobs || []).forEach(function (vm) {
+      if (Array.isArray(vm.removeItems)) vm.removeItems = vm.removeItems.map(fix);
+      (vm.drops || []).forEach(function (d) { d.item = fix(d.item); });
+    });
+    (S.vanillaRecipes || []).forEach(function (vr) {
+      if (vr.resultId) vr.resultId = fix(vr.resultId);
+      (vr.replacements || []).forEach(function (rp) { rp.from = fix(rp.from); rp.to = fix(rp.to); });
+    });
+    (S.chestLoot || []).forEach(function (cl) {
+      if (Array.isArray(cl.removeItems)) cl.removeItems = cl.removeItems.map(fix);
+      (cl.drops || []).forEach(function (d) { d.item = fix(d.item); });
+    });
     if (S.crop) S.crop.product = fix(S.crop.product);
     if (S.altar) S.altar.requiredBlock = fix(S.altar.requiredBlock);
     (S.rituals || []).forEach(function (rt) {
@@ -1561,8 +1763,9 @@
     { id: 'mobs', num: '06', label: '生物', count: function () { return S.mobs.length; } },
     { id: 'special', num: '07', label: '特殊方块', count: function () { return specialCount(); } },
     { id: 'mixins', num: '08', label: '原版 Mixin', count: function () { return enabledMixinCount(); } },
-    { id: 'models', num: '09', label: '模型覆盖', count: function () { return S.customModels.length; } },
-    { id: 'export', num: '10', label: '生成导出' }
+    { id: 'vanilla', num: '09', label: '原版改造', count: function () { return vanillaCount(); } },
+    { id: 'models', num: '10', label: '模型覆盖', count: function () { return S.customModels.length; } },
+    { id: 'export', num: '11', label: '生成导出' }
   ];
   function specialCount() { return [S.container, S.redstone, S.crop, S.altar].filter(Boolean).length + (S.crafters || []).length + (S.rituals || []).length; }
   function enabledMixinCount() {
@@ -2090,7 +2293,7 @@
     updateCounts();
   }
   function addBlock() {
-    var b = { _key: nk(), id: nextId('block'), name: '新方块', shape: 'cube_all', texture: null, hardness: 3, resistance: 3, sound: 'stone', light: 0, requiresTool: false, toolType: 'pickaxe', tier: 'none', drops: { mode: 'self', item: '', count: 1 } };
+    var b = { _key: nk(), id: nextId('block'), name: '新方块', shape: 'cube_all', texture: null, hardness: 3, resistance: 3, sound: 'stone', light: 0, requiresTool: false, toolType: 'pickaxe', tier: 'none', drops: { mode: 'self', item: '', count: 1 }, naturalGeneration: defaultNaturalGeneration() };
     S.blocks.push(b);
     openCards[b._key] = true;
     renderBlocks();
@@ -2100,11 +2303,13 @@
   }
   function blockCard(b) {
     var idx = S.blocks.indexOf(b);
+    var ng = b.naturalGeneration = normalizeNaturalGeneration(b.naturalGeneration);
+    if (b.shape !== 'cube_all' && ng.enabled) ng.enabled = false;
     var body = h('div');
     body.appendChild(h('div', { class: 'grid4' },
       textField('方块 ID', b, 'id', { placeholder: 'ruby_block', hint: '方块与方块物品共用同名 ID' }),
       textField('显示名称', b, 'name', { placeholder: '红宝石块' }),
-      selectField('方块形状', b, 'shape', BLOCK_SHAPES, { onChange: function () { renderBlocks(); refreshStructure(); } }),
+      selectField('方块形状', b, 'shape', BLOCK_SHAPES, { onChange: function () { if (b.shape !== 'cube_all') ng.enabled = false; renderBlocks(); refreshStructure(); } }),
       selectField('放置音效', b, 'sound', SOUND_OPTS)));
     var shapeNote = b.shape === 'cube_all' ? '完整立方体，六面使用同一材质。' : b.shape === 'cross' ? '十字交叉模型，无碰撞，适合花草。' : b.shape === 'slab' ? '台阶：放置时可合并为双层，掉落规则按双层数量处理。' : '楼梯：自带 40 种朝向/拐角状态，使用原版楼梯模型。';
     var second = h('div', { class: 'grid2', style: 'margin-top:12px' },
@@ -2143,9 +2348,72 @@
     }
     updateDropsVisibility();
 
+    // 自然生成（矿脉）：必须先勾选“允许自然生成”，其余设置才可编辑
+    body.appendChild(h('div', { class: 'subhead', text: '自然生成机制（矿脉）' }));
+    var wgBox = h('div', { class: 'wg-panel' });
+    var wgCanGen = b.shape === 'cube_all';
+    var wgCheck = h('input', { type: 'checkbox' });
+    wgCheck.checked = !!ng.enabled && wgCanGen;
+    wgCheck.disabled = !wgCanGen;
+    var wgCheckLabel = h('label', {}, wgCheck, h('span', { text: '允许自然生成' }));
+    var wgHint = h('span', { class: 'hint' });
+    var wgCheckRow = h('div', { class: 'check-row no-pad' }, wgCheckLabel, wgHint);
+    wgBox.appendChild(wgCheckRow);
+    var wgFields = h('div');
+    var wgTop = h('div', { class: 'grid3', style: 'margin-top:10px' });
+    var wgBottom = h('div', { class: 'grid4', style: 'margin-top:10px' });
+    var wgDimSel = h('select');
+    Object.keys(Gen.VANILLA_DIMENSIONS).forEach(function (dim) {
+      var op = h('option', { value: dim, text: Gen.VANILLA_DIMENSIONS[dim].label + ' ' + dim + '（Y ' + Gen.VANILLA_DIMENSIONS[dim].minY + ' ~ ' + Gen.VANILLA_DIMENSIONS[dim].maxY + '）' });
+      if (ng.dimension === dim) op.selected = true;
+      wgDimSel.appendChild(op);
+    });
+    wgDimSel.addEventListener('change', function () {
+      ng.dimension = wgDimSel.value;
+      var r = defaultGenerationRange(ng.dimension);
+      ng.minY = r.minY; ng.maxY = r.maxY;
+      renderBlocks(); refreshStructure();
+    });
+    var wgDimField = h('div', { class: 'field' }, h('label', { class: 'lbl', text: '生成维度' }), wgDimSel, h('div', { class: 'hint', text: '决定替换的地下岩石：主世界=石头与深板岩，下界=下界岩/玄武岩/黑石，末地=末地石' }));
+    var wgSizeField = numField('矿脉大小', ng, 'veinSize', { min: 1, max: 64, placeholder: '9', hint: '每处矿脉最多替换的方块数（原版铁矿 9）' });
+    var wgCountField = numField('每区块矿脉数', ng, 'veinsPerChunk', { min: 1, max: 100, placeholder: '4', hint: '每个区块尝试生成的矿脉次数' });
+    wgTop.appendChild(wgDimField); wgTop.appendChild(wgSizeField); wgTop.appendChild(wgCountField);
+    var wgMinField = numField('最低高度（Y）', ng, 'minY', { step: 1, placeholder: '-64', hint: '绝对高度；主世界范围 -64 ~ 320，下界/末地 0 ~ 256' });
+    var wgMaxField = numField('最高高度（Y）', ng, 'maxY', { step: 1, placeholder: '64', hint: '绝对高度；必须不低于最低高度' });
+    var wgDiscardField = numField('暴露空气丢弃概率', ng, 'discardChance', { min: 0, max: 1, step: '0.05', placeholder: '0', hint: '0 = 暴露在空气中仍生成；1 = 接触空气即丢弃（类似远古残骸）' });
+    var wgNoteField = h('div', { class: 'field' }, h('label', { class: 'lbl', text: '生成产物' }), h('div', { class: 'hint', style: 'padding-top:6px', text: 'Configured Feature + Placed Feature（worldgen JSON）与 BiomeModifications.addFeature，仅影响新生成区块。' }));
+    wgBottom.appendChild(wgMinField); wgBottom.appendChild(wgMaxField); wgBottom.appendChild(wgDiscardField); wgBottom.appendChild(wgNoteField);
+    wgFields.appendChild(wgTop); wgFields.appendChild(wgBottom);
+    wgBox.appendChild(wgFields);
+    wgBox.appendChild(h('div', { class: 'note', text: '自然生成仅在完整立方体（cube_all）方块上可用，以矿脉形式替换地下岩石；未勾选“允许自然生成”时以下所有参数均被锁定且不会生成任何 worldgen 文件。' }));
+    function applyWgLock() {
+      wgCheck.checked = !!ng.enabled && wgCanGen;
+      var on = !!ng.enabled && wgCanGen;
+      wgFields.querySelectorAll('input,select,button').forEach(function (el) { el.disabled = !on; });
+      wgFields.style.opacity = on ? '' : '0.5';
+      wgCheckRow.title = !wgCanGen ? '仅完整立方体（cube_all）支持自然生成矿脉；台阶、楼梯与十字花草不支持。' : (on ? '' : '勾选“允许自然生成”后才能设置维度、高度、矿脉大小与生成频率。');
+      wgHint.textContent = !wgCanGen ? '仅完整立方体方块支持自然生成；请先切换方块形状为完整立方体。' : (on ? '已允许自然生成，可设置下方参数。' : '勾选“允许自然生成”后才能设置下方参数。');
+      wgCheckRow.classList.toggle('is-disabled', !wgCanGen);
+    }
+    wgCheck.addEventListener('change', function () {
+      ng.enabled = wgCheck.checked;
+      if (ng.enabled) {
+        if (!ng.dimension) ng.dimension = 'overworld';
+        if (ng.veinSize === '' || ng.veinSize === undefined) ng.veinSize = 9;
+        if (ng.veinsPerChunk === '' || ng.veinsPerChunk === undefined) ng.veinsPerChunk = 4;
+        if (ng.minY === '' || ng.minY === undefined) ng.minY = defaultGenerationRange(ng.dimension).minY;
+        if (ng.maxY === '' || ng.maxY === undefined) ng.maxY = defaultGenerationRange(ng.dimension).maxY;
+        if (ng.discardChance === '' || ng.discardChance === undefined) ng.discardChance = 0;
+      }
+      renderBlocks();
+      refreshStructure();
+    });
+    applyWgLock();
+    body.appendChild(wgBox);
+
     return card(b._key, {
       iconUpload: b.texture, glyph: '▣', title: b.name || b.id, sub: (S.mod.id || 'mymod') + ':' + b.id,
-      tags: [[(BLOCK_SHAPES.filter(function (s) { return s.value === b.shape; })[0] || { label: b.shape }).label.split(' ')[0], ''], b.requiresTool ? ['需工具', 'gold'] : null],
+      tags: [[(BLOCK_SHAPES.filter(function (s) { return s.value === b.shape; })[0] || { label: b.shape }).label.split(' ')[0], ''], b.requiresTool ? ['需工具', 'gold'] : null, ng.enabled ? ['可自然生成', 'green'] : null],
       actions: [iconButton('复制', '复制方块', function () {
         var copy = JSON.parse(JSON.stringify(b)); copy._key = nk(); copy.id = nextId(b.id + '_copy'); copy.name = (b.name || b.id) + ' 副本';
         S.blocks.splice(idx + 1, 0, copy); openCards[copy._key] = true; renderBlocks(); refreshStructure();
@@ -2736,6 +3004,271 @@
       ],
       body: body
     });
+  }
+
+  // ---------------------------------------------------------------- vanilla tweaks (mobs / recipes / chest loot)
+  var VANILLA_BEHAVIOR_OPTS = [
+    { value: 'keep', label: '不修改（保持原版 AI）' },
+    { value: 'passive', label: '被动（不攻击玩家，也不反击）' },
+    { value: 'neutral', label: '中立（受到玩家攻击后反击）' },
+    { value: 'hostile', label: '敌对（主动攻击玩家）' }
+  ];
+  var VANILLA_MOB_DROP_MODE_OPTS = [
+    { value: 'keep', label: '保持原版掉落' },
+    { value: 'edit', label: '保留原版并增删（移除指定物品 + 追加掉落）' },
+    { value: 'replace', label: '完全替换原版掉落' }
+  ];
+  var VANILLA_CHEST_MODE_OPTS = [
+    { value: 'edit', label: '保留原版并增删（移除指定物品 + 追加掉落）' },
+    { value: 'replace', label: '完全替换原版战利品' }
+  ];
+  var vanillaMobListEl = null, vanillaRecipeListEl = null, chestLootListEl = null;
+
+  function appendLootDropsEditor(box, drops, opts) {
+    opts = opts || {};
+    function paint() {
+      box.replaceChildren();
+      var dl = h('div', { class: 'dyn-list' });
+      if (!drops.length) dl.appendChild(h('div', { class: 'dyn-empty', text: opts.emptyText || '未添加额外掉落物。' }));
+      drops.forEach(function (d, di) {
+        var itemInput = h('input', { type: 'text', value: d.item || '', list: 'dl-items', placeholder: opts.placeholder || 'modid:ruby 或 minecraft:diamond', spellcheck: 'false', autocomplete: 'off' });
+        itemInput.addEventListener('input', function () { d.item = itemInput.value; schedulePreview(); });
+        var minInput = h('input', { type: 'number', value: d.min === undefined || d.min === null ? 1 : d.min, min: 1, max: 64, step: 1 });
+        minInput.addEventListener('input', function () { d.min = minInput.value === '' ? '' : Number(minInput.value); schedulePreview(); });
+        var maxInput = h('input', { type: 'number', value: d.max === undefined || d.max === null ? 1 : d.max, min: 1, max: 64, step: 1 });
+        maxInput.addEventListener('input', function () { d.max = maxInput.value === '' ? '' : Number(maxInput.value); schedulePreview(); });
+        var probInput = h('input', { type: 'number', value: d.probability === undefined || d.probability === null ? 1 : d.probability, min: 0, max: 1, step: 0.05, placeholder: '1', title: '0-1（1 = 必掉，0.5 = 50%，0 = 永不掉落）；每行独立判定，命中后在最少-最多数量间随机，留空默认 1' });
+        probInput.addEventListener('input', function () { d.probability = probInput.value === '' ? '' : Number(probInput.value); schedulePreview(); });
+        dl.appendChild(h('div', { class: 'dyn-row' },
+          h('div', { class: 'field', style: 'flex:2 1 180px' }, h('label', { class: 'lbl', text: '掉落物品 ' + (di + 1) }), itemInput),
+          h('div', { class: 'field' }, h('label', { class: 'lbl', text: '最少' }), minInput),
+          h('div', { class: 'field' }, h('label', { class: 'lbl', text: '最多' }), maxInput),
+          h('div', { class: 'field', style: 'flex:0 1 132px', title: probInput.title }, h('label', { class: 'lbl', text: '掉落概率（0-1）' }), probInput),
+          h('button', { class: 'btn tiny danger row-del', type: 'button', text: '删除', onclick: function () { drops.splice(di, 1); paint(); schedulePreview(); } })));
+      });
+      box.appendChild(dl);
+      box.appendChild(h('button', { class: 'btn small', type: 'button', style: 'margin-top:8px', text: '+ 添加掉落物', onclick: function () { drops.push({ item: '', min: 1, max: 1, probability: 1 }); paint(); schedulePreview(); } }));
+    }
+    paint();
+  }
+
+  function appendItemListEditor(box, arr, opts) {
+    opts = opts || {};
+    function paint() {
+      box.replaceChildren();
+      var dl = h('div', { class: 'dyn-list' });
+      if (!arr.length) dl.appendChild(h('div', { class: 'dyn-empty', text: opts.emptyText || '未添加物品。' }));
+      arr.forEach(function (item, idx) {
+        var input = h('input', { type: 'text', value: item || '', list: 'dl-items', placeholder: opts.placeholder || 'minecraft:diamond', spellcheck: 'false', autocomplete: 'off' });
+        input.addEventListener('input', function () { arr[idx] = input.value; schedulePreview(); });
+        dl.appendChild(h('div', { class: 'dyn-row' },
+          h('div', { class: 'field', style: 'flex:1 1 240px' }, h('label', { class: 'lbl', text: (opts.label || '物品') + ' ' + (idx + 1) }), input),
+          h('button', { class: 'btn tiny danger row-del', type: 'button', text: '删除', onclick: function () { arr.splice(idx, 1); paint(); schedulePreview(); } })));
+      });
+      box.appendChild(dl);
+      box.appendChild(h('button', { class: 'btn small', type: 'button', style: 'margin-top:8px', text: opts.addText || '+ 添加物品', onclick: function () { arr.push(''); paint(); schedulePreview(); } }));
+    }
+    paint();
+  }
+
+  function appendReplacementEditor(box, list) {
+    function paint() {
+      box.replaceChildren();
+      var dl = h('div', { class: 'dyn-list' });
+      if (!list.length) dl.appendChild(h('div', { class: 'dyn-empty', text: '未设置原料替换。' }));
+      list.forEach(function (rp, idx) {
+        var fromInput = h('input', { type: 'text', value: rp.from || '', list: 'dl-items', placeholder: '原原料，如 minecraft:coal 或 #minecraft:planks', spellcheck: 'false', autocomplete: 'off', title: '支持物品 ID 或 #标签；可省略 minecraft: 前缀' });
+        fromInput.addEventListener('input', function () { rp.from = fromInput.value; schedulePreview(); });
+        var toInput = h('input', { type: 'text', value: rp.to || '', list: 'dl-items', placeholder: '新原料，如 modid:ruby 或 minecraft:charcoal', spellcheck: 'false', autocomplete: 'off', title: '支持物品 ID 或 #标签；可省略 minecraft: 前缀' });
+        toInput.addEventListener('input', function () { rp.to = toInput.value; schedulePreview(); });
+        dl.appendChild(h('div', { class: 'dyn-row' },
+          h('div', { class: 'field', style: 'flex:1 1 200px' }, h('label', { class: 'lbl', text: '原原料 ' + (idx + 1) }), fromInput),
+          h('div', { class: 'field', style: 'flex:1 1 200px' }, h('label', { class: 'lbl', text: '替换为' }), toInput),
+          h('button', { class: 'btn tiny danger row-del', type: 'button', text: '删除', onclick: function () { list.splice(idx, 1); paint(); schedulePreview(); } })));
+      });
+      box.appendChild(dl);
+      box.appendChild(h('button', { class: 'btn small', type: 'button', style: 'margin-top:8px', text: '+ 添加原料替换', onclick: function () { list.push({ from: '', to: '' }); paint(); schedulePreview(); } }));
+    }
+    paint();
+  }
+
+  function newVanillaMob() {
+    var used = {};
+    (S.vanillaMobs || []).forEach(function (m) { used[vanillaMobShort(m.id)] = 1; });
+    var pick = VEXTRA_MOB_LIST.filter(function (m) { return !used[m.id]; })[0] || VEXTRA_MOB_LIST[0];
+    return normalizeVanillaMob({ _key: nk(), id: pick ? 'minecraft:' + pick.id : 'minecraft:zombie', health: '', behavior: 'keep', variant: '', dropsMode: 'keep', removeItems: [], drops: [] });
+  }
+  function newVanillaRecipe() {
+    return normalizeVanillaRecipe({ _key: nk(), recipeId: '', action: 'disable', setResult: false, resultId: '', resultCount: '', replacements: [] });
+  }
+  function newChestLoot() {
+    var used = {};
+    (S.chestLoot || []).forEach(function (c) { used[vanillaChestKey(c.table)] = 1; });
+    var pick = VEXTRA_CHEST_IDS.filter(function (id) { return !used[id]; })[0] || VEXTRA_CHEST_IDS[0] || '';
+    return normalizeChestLoot({ _key: nk(), table: pick, mode: 'edit', removeItems: [], drops: [] });
+  }
+  function addVanillaMob() {
+    var vm = newVanillaMob();
+    S.vanillaMobs.push(vm); openCards[vm._key] = true;
+    renderVanilla(); refreshStructure();
+    var el = document.getElementById('sec-vanilla');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function addVanillaRecipe() {
+    var vr = newVanillaRecipe();
+    S.vanillaRecipes.push(vr); openCards[vr._key] = true;
+    renderVanilla(); refreshStructure();
+    var el = document.getElementById('sec-vanilla');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function addChestLoot() {
+    var cl = newChestLoot();
+    S.chestLoot.push(cl); openCards[cl._key] = true;
+    renderVanilla(); refreshStructure();
+    var el = document.getElementById('sec-vanilla');
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function vanillaMobCard(vm) {
+    var shortId = vanillaMobShort(vm.id);
+    var info = VEXTRA_MOB_BY_ID[shortId] || { id: shortId, en: shortId, zh: '' };
+    var vmeta = Gen.VANILLA_MOB_VARIANTS[shortId];
+    var body = h('div');
+    var mobOpts = VEXTRA_MOB_LIST.map(function (m) { return { value: 'minecraft:' + m.id, label: (m.zh ? m.zh + ' ' : '') + m.en + '（' + m.id + '）' }; });
+    body.appendChild(h('div', { class: 'grid4' },
+      selectField('原版生物', vm, 'id', mobOpts, { onChange: function (val) {
+        vm.id = val;
+        var newMeta = Gen.VANILLA_MOB_VARIANTS[vanillaMobShort(val)];
+        if (!newMeta || !newMeta.values.some(function (v) { return v[0] === vm.variant; })) vm.variant = '';
+        renderVanilla(); refreshStructure();
+      } }),
+      numField('最大生命值（绝对值）', vm, 'health', { min: 1, max: 100000, step: 1, placeholder: '留空 = 保持原版', hint: '留空保持原版；填写后覆盖该生物的最大生命值（新生成/加载时校正上限）。' }),
+      selectField('行为模式', vm, 'behavior', VANILLA_BEHAVIOR_OPTS, { onChange: function () { renderVanilla(); refreshStructure(); } }),
+      vmeta ? selectField('变种', vm, 'variant', [{ value: '', label: '保持原版' }].concat(vmeta.values.map(function (v) { return { value: v[0], label: v[1] + '（' + v[0] + '）' }; })), { onChange: function () { renderVanilla(); refreshStructure(); } })
+        : h('div', { class: 'field' }, h('label', { class: 'lbl', text: '变种' }), h('div', { class: 'hint', style: 'padding-top:8px', text: '该生物没有可修改的变种。' }))));
+    var bnotes = {
+      keep: '不修改原版行为。',
+      passive: '被动：不会主动锁定玩家，也不会对玩家造成近战伤害（通过 Mixin 拦截玩家目标设置、canAttack 与 doHurtTarget）。',
+      neutral: '中立：清除主动攻击玩家的目标，仅在受到玩家攻击后反击；原本没有攻击手段的生物会补充近战 AI 与 3 点基础攻击力。',
+      hostile: '敌对：清除原有目标并主动寻找、近战攻击玩家；原本被动的生物会补充近战 AI 与 3 点基础攻击力（原本敌对生物无需额外改动）。'
+    };
+    body.appendChild(h('div', { class: 'note', text: bnotes[vm.behavior] || bnotes.keep }));
+
+    body.appendChild(h('div', { class: 'subhead', text: '原版掉落物修改' }));
+    body.appendChild(selectField('掉落修改模式', vm, 'dropsMode', VANILLA_MOB_DROP_MODE_OPTS, { onChange: function () { renderVanilla(); refreshStructure(); } }));
+    if (vm.dropsMode !== 'keep') {
+      if (vm.dropsMode === 'edit') {
+        body.appendChild(h('div', { class: 'subhead', text: '从原版掉落中移除的物品' }));
+        var remBox = h('div'); body.appendChild(remBox);
+        appendItemListEditor(remBox, vm.removeItems, { label: '移除物品', addText: '+ 添加移除物品', placeholder: 'minecraft:rotten_flesh', emptyText: '未设置移除物品，保留全部原版掉落条目。' });
+      }
+      body.appendChild(h('div', { class: 'subhead', text: vm.dropsMode === 'replace' ? '替换后的掉落物' : '额外追加的掉落物' }));
+      var dropBox = h('div'); body.appendChild(dropBox);
+      appendLootDropsEditor(dropBox, vm.drops);
+      body.appendChild(h('div', { class: 'note', text: '生成 data/minecraft/loot_table/entities/' + shortId + '.json 覆盖原版实体战利品表；每项额外掉落独立判定概率，数量在最少-最多之间随机。' + (shortId === 'sheep' ? '羊的各色羊毛位于子表 entities/sheep/<颜色>.json：移除对应颜色羊毛或使用“完全替换”时会自动覆盖这些子表。' : '') }));
+    }
+
+    var tags = [[(info.zh ? info.zh + ' ' : '') + info.en, 'blue']];
+    if (vm.health !== '' && vm.health !== undefined && vm.health !== null) tags.push(['生命 ' + vm.health, 'gold']);
+    if (vm.behavior !== 'keep') tags.push(['行为 ' + vanillaBehaviorLabel(vm.behavior), vm.behavior === 'hostile' ? 'red' : (vm.behavior === 'neutral' ? 'gold' : 'green')]);
+    if (vm.variant) { var vv = vmeta && vmeta.values.filter(function (x) { return x[0] === vm.variant; })[0]; tags.push(['变种 ' + (vv ? vv[1] : vm.variant), '']); }
+    if (vm.dropsMode !== 'keep') tags.push([vm.dropsMode === 'replace' ? '替换掉落' : '增删掉落', '']);
+    var idx = S.vanillaMobs.indexOf(vm);
+    return card(vm._key, {
+      glyph: '怪', title: (info.zh ? info.zh + ' ' : '') + info.en, sub: 'minecraft:' + shortId, tags: tags,
+      actions: [iconButton('删除', '删除该原版生物修改', function () { S.vanillaMobs.splice(idx, 1); renderVanilla(); refreshStructure(); toast('已删除原版生物修改'); }, 'danger')],
+      body: body
+    });
+  }
+
+  function vanillaRecipeCard(vr) {
+    var body = h('div');
+    var rKey = vanillaRecipeKey(vr.recipeId);
+    var rec = VEXTRA.recipes[rKey];
+    var infoEl = h('div', { class: 'note' });
+    function paintInfo() {
+      var k = vanillaRecipeKey(vr.recipeId);
+      var r = VEXTRA.recipes[k];
+      if (!r) { infoEl.textContent = '未找到原版配方：' + (vr.recipeId || '（未填写）') + '。请从候选下拉中选择或输入完整配方 ID，例如 minecraft:bread。'; return; }
+      var out = vanillaRecipeOutputId(r);
+      infoEl.textContent = '类型：' + vanillaRecipeTypeLabel(r.type) + ' · 产物：' + (out ? vanillaItemName(out) + '（' + out + '）' : '无 result 字段（可用原料替换）') + ' · 配方 ID：minecraft:' + k;
+    }
+    paintInfo();
+    body.appendChild(h('div', { class: 'grid2' },
+      textField('原版配方 ID', vr, 'recipeId', { list: 'dl-vanilla-recipes', placeholder: 'minecraft:bread', hint: '从候选列表选择或输入完整配方 ID；支持工作台合成、熔炼、切石、锻造、酿造等全部原版配方。', onInput: function () { paintInfo(); } }),
+      selectField('操作', vr, 'action', [{ value: 'disable', label: '禁用配方（不再加载）' }, { value: 'modify', label: '修改配方（产物 / 原料）' }], { onChange: function () { renderVanilla(); refreshStructure(); } })));
+    body.appendChild(infoEl);
+    if (vr.action === 'disable') {
+      body.appendChild(h('div', { class: 'note gold', text: '禁用：生成 data/minecraft/recipe/' + (rKey || '<配方ID>') + '.json，并写入 fabric:load_conditions = fabric:false，配方加载时会被跳过，工作台等界面不再显示该配方。' }));
+    } else {
+      body.appendChild(h('div', { class: 'subhead', text: '修改产物' }));
+      body.appendChild(checkRow('替换产物 ID 与数量', vr, 'setResult', { noPad: true, onChange: function () { renderVanilla(); refreshStructure(); } }));
+      if (vr.setResult) {
+        var noRes = rec && (!rec.result || typeof rec.result !== 'object');
+        body.appendChild(h('div', { class: 'grid2' },
+          textField('新产物 ID', vr, 'resultId', { list: 'dl-items', placeholder: rec && rec.result && rec.result.id ? rec.result.id : 'minecraft:diamond', hint: '可填原版或本模组物品 ID' }),
+          numField('新产物数量', vr, 'resultCount', { min: 1, max: 64, step: 1, placeholder: '留空 = 保持原版数量', hint: '1-64；留空保持原配方 result.count 不变' })));
+        if (noRes) body.appendChild(h('div', { class: 'note gold', text: '当前配方没有 result 字段（例如特殊配方或使用 output 的酿造配方），无法替换产物；可改用下方原料替换。' }));
+      }
+      body.appendChild(h('div', { class: 'subhead', text: '替换原料' }));
+      var repBox = h('div'); body.appendChild(repBox);
+      appendReplacementEditor(repBox, vr.replacements);
+      body.appendChild(h('div', { class: 'note', text: '原料替换会精确匹配并替换该配方中除 result/output 外的所有相同物品或 #标签引用（有序合成 key、无序合成 ingredients、熔炼/切石/锻造/酿造等字段）。原配方中找不到原原料时会在生成前报错。' }));
+    }
+    var typeLabel = rec ? vanillaRecipeTypeLabel(rec.type) : '未选择';
+    var outId = rec ? vanillaRecipeOutputId(rec) : '';
+    var tags = [[vr.action === 'modify' ? '修改' : '禁用', vr.action === 'modify' ? 'gold' : 'red'], [typeLabel, ''], outId ? [vanillaItemName(outId), ''] : null];
+    var idx = S.vanillaRecipes.indexOf(vr);
+    return card(vr._key, {
+      glyph: '配', title: rKey ? 'minecraft:' + rKey : '未选择原版配方', sub: '原版配方覆盖 · data/minecraft/recipe/', tags: tags,
+      actions: [iconButton('删除', '删除该原版配方修改', function () { S.vanillaRecipes.splice(idx, 1); renderVanilla(); refreshStructure(); toast('已删除原版配方修改'); }, 'danger')],
+      body: body
+    });
+  }
+
+  function chestLootCard(cl) {
+    var body = h('div');
+    var chestOpts = VEXTRA_CHEST_IDS.map(function (id) { return { value: id, label: vanillaChestLabel(id) + '（' + id + '）' }; });
+    body.appendChild(h('div', { class: 'grid2' },
+      selectField('战利品箱', cl, 'table', chestOpts, { onChange: function (val) { cl.table = val; renderVanilla(); refreshStructure(); } }),
+      selectField('修改模式', cl, 'mode', VANILLA_CHEST_MODE_OPTS, { onChange: function () { renderVanilla(); refreshStructure(); } })));
+    if (cl.mode === 'edit') {
+      body.appendChild(h('div', { class: 'subhead', text: '从原版战利品中移除的物品' }));
+      var remBox = h('div'); body.appendChild(remBox);
+      appendItemListEditor(remBox, cl.removeItems, { label: '移除物品', addText: '+ 添加移除物品', placeholder: 'minecraft:diamond', emptyText: '未设置移除物品，保留全部原版战利品条目。' });
+    }
+    body.appendChild(h('div', { class: 'subhead', text: cl.mode === 'replace' ? '替换后的全部战利品' : '额外追加的战利品' }));
+    var dropBox = h('div'); body.appendChild(dropBox);
+    appendLootDropsEditor(dropBox, cl.drops);
+    var emptyNote = cl.mode === 'replace' && !(cl.drops || []).filter(function (d) { return d && d.item && String(d.item).trim(); }).length ? '当前“完全替换”未添加任何掉落物，生成后该箱将不再产出原版战利品。' : '';
+    body.appendChild(h('div', { class: 'note', text: '生成 data/minecraft/loot_table/chests/' + cl.table + '.json 覆盖原版箱子战利品表；每项额外掉落独立判定概率。' + (emptyNote ? ' ' + emptyNote : '') }));
+    body.appendChild(h('div', { class: 'note', text: '移除物品只处理直接物品条目；嵌套 loot_table 条目（例如试炼密室 reward 引用子表）不会被递归删除，可单独添加对应子表修改。' }));
+    var tags = [[vanillaChestLabel(cl.table), 'blue'], [cl.mode === 'replace' ? '完全替换' : '增删', cl.mode === 'replace' ? 'gold' : ''], (cl.drops || []).length ? ['追加 ' + cl.drops.length, ''] : null];
+    var idx = S.chestLoot.indexOf(cl);
+    return card(cl._key, {
+      glyph: '箱', title: vanillaChestLabel(cl.table), sub: 'chests/' + cl.table, tags: tags,
+      actions: [iconButton('删除', '删除该战利品箱修改', function () { S.chestLoot.splice(idx, 1); renderVanilla(); refreshStructure(); toast('已删除战利品箱修改'); }, 'danger')],
+      body: body
+    });
+  }
+
+  function renderVanilla() {
+    if (vanillaMobListEl) {
+      vanillaMobListEl.replaceChildren();
+      if (!S.vanillaMobs.length) vanillaMobListEl.appendChild(emptyState('还没有原版生物修改。可以修改原版生物的最大生命值、行为模式（被动 / 中立 / 敌对）与变种，并移除、追加或替换掉落物。', '+', '添加原版生物修改', function () { addVanillaMob(); }));
+      else S.vanillaMobs.forEach(function (vm) { vanillaMobListEl.appendChild(vanillaMobCard(vm)); });
+    }
+    if (vanillaRecipeListEl) {
+      vanillaRecipeListEl.replaceChildren();
+      if (!S.vanillaRecipes.length) vanillaRecipeListEl.appendChild(emptyState('还没有原版配方修改。可以禁用原版合成 / 加工配方，或替换产物、替换原料；支持全部 2107 个原版配方。', '+', '添加原版配方修改', function () { addVanillaRecipe(); }));
+      else S.vanillaRecipes.forEach(function (vr) { vanillaRecipeListEl.appendChild(vanillaRecipeCard(vr)); });
+    }
+    if (chestLootListEl) {
+      chestLootListEl.replaceChildren();
+      if (!S.chestLoot.length) chestLootListEl.appendChild(emptyState('还没有战利品箱修改。可以移除、追加或完全替换原版箱子战利品表（地牢、要塞、末地城、村庄、试炼密室等 58 个箱子）。', '+', '添加战利品箱修改', function () { addChestLoot(); }));
+      else S.chestLoot.forEach(function (cl) { chestLootListEl.appendChild(chestLootCard(cl)); });
+    }
+    updateCounts();
   }
 
   // ---------------------------------------------------------------- special blocks
@@ -4011,6 +4544,9 @@
       crafters: cloneWithUploads(S.crafters || []),
       rituals: cloneWithUploads(S.rituals || []),
       mixins: cloneWithUploads(S.mixins),
+      vanillaMobs: cloneWithUploads(S.vanillaMobs || []),
+      vanillaRecipes: cloneWithUploads(S.vanillaRecipes || []),
+      chestLoot: cloneWithUploads(S.chestLoot || []),
       customModels: cloneWithUploads(S.customModels),
       lastNs: lastNs,
       lastAutoPkg: lastAutoPkg
@@ -4039,7 +4575,12 @@
       return false;
     });
     S.items = rawItems.map(function (x) { x._key = nk(); return normalizeItemForState(x); });
-    S.blocks = (restoreUploads(data.blocks) || []).map(function (x) { x._key = nk(); return x; });
+    S.blocks = (restoreUploads(data.blocks) || []).map(function (x) {
+      x._key = nk();
+      x.naturalGeneration = normalizeNaturalGeneration(x.naturalGeneration);
+      if (x.shape !== 'cube_all') x.naturalGeneration.enabled = false;
+      return x;
+    });
     S.recipes = (restoreUploads(data.recipes) || []).map(function (x) { x._key = nk(); return x; });
     S.mobs = (restoreUploads(data.mobs) || []).map(function (x) { x._key = nk(); return x; });
     S.container = restoreUploads(data.container) || null;
@@ -4067,6 +4608,9 @@
       mobMaxHealth: { enabled: !!mmh.enabled, multiplier: mmh.multiplier !== undefined ? mmh.multiplier : 2, mobs: Array.isArray(mmh.mobs) ? mmh.mobs : [] }
     };
     S.customModels = (restoreUploads(data.customModels) || []).map(function (x) { x._key = nk(); return x; });
+    S.vanillaMobs = (restoreUploads(data.vanillaMobs) || []).map(function (x) { x._key = nk(); return normalizeVanillaMob(x); });
+    S.vanillaRecipes = (restoreUploads(data.vanillaRecipes) || []).map(function (x) { x._key = nk(); return normalizeVanillaRecipe(x); });
+    S.chestLoot = (restoreUploads(data.chestLoot) || []).map(function (x) { x._key = nk(); return normalizeChestLoot(x); });
     lastNs = data.lastNs || S.mod.id || 'mymod';
     lastAutoPkg = data.lastAutoPkg !== undefined ? data.lastAutoPkg : ('com.example.' + sanitizeId(S.mod.id || 'mymod'));
     return itemDataMigrated;
@@ -4099,7 +4643,7 @@
       modVersion: String(S.mod.version || '').trim() || '1.0.0',
       modDesc: String(S.mod.description || '').slice(0, 180),
       icon: icon,
-      counts: { items: S.items.length, blocks: S.blocks.length, recipes: S.recipes.length, mobs: S.mobs.length, special: specialCount(), mixins: enabledMixinCount(), models: S.customModels.length },
+      counts: { items: S.items.length, blocks: S.blocks.length, naturalBlocks: S.blocks.filter(function (b) { return b.naturalGeneration && b.naturalGeneration.enabled; }).length, recipes: S.recipes.length, mobs: S.mobs.length, special: specialCount(), mixins: enabledMixinCount(), vanilla: vanillaCount(), models: S.customModels.length },
       errors: (lastErrors || []).length,
       lastView: view
     };
@@ -4134,7 +4678,9 @@
     S.mod = d.mod; S.items = d.items; S.blocks = d.blocks; S.recipes = d.recipes; S.mobs = d.mobs;
     S.container = d.container; S.redstone = d.redstone; S.crop = d.crop; S.altar = d.altar;
     S.crafters = d.crafters; S.rituals = d.rituals;
-    S.mixins = d.mixins; S.customModels = d.customModels;
+    S.mixins = d.mixins;
+    S.vanillaMobs = d.vanillaMobs; S.vanillaRecipes = d.vanillaRecipes; S.chestLoot = d.chestLoot;
+    S.customModels = d.customModels;
     currentUid = null; currentCreatedAt = 0; editorStarted = false;
     lastNs = S.mod.id;
     lastAutoPkg = 'com.example.' + sanitizeId(S.mod.id || 'mymod');
@@ -4432,6 +4978,25 @@
     return sec;
   }
 
+  function buildVanillaSection() {
+    var sec = sectionShell('vanilla', '09', '原版改造（生物 / 配方 / 战利品箱）', '不写 Java 也能改写原版内容：修改原版生物的生命值、行为、变种与掉落物；禁用或修改任意原版合成 / 加工配方；移除、追加或替换原版箱子战利品。全部通过数据覆盖与少量事件 / Mixin 实现，支持 MC 26.4 的 91 种原版生物、2107 个原版配方与 58 个战利品箱。');
+    function group(title, btnText, btnTitle, fn) {
+      var listEl = h('div', { class: 'card-list' });
+      var head = h('div', { class: 'subhead', style: 'margin-top:18px;justify-content:space-between' },
+        h('span', { text: title }),
+        h('button', { class: 'btn small', type: 'button', style: 'padding:2px 10px;font-size:11px', text: btnText, title: btnTitle, onclick: fn }));
+      sec.appendChild(head);
+      sec.appendChild(listEl);
+      return listEl;
+    }
+    sec.appendChild(h('div', { class: 'note', text: '原版覆盖只影响本模组加载后的游戏：不会改动原版 JAR，其他数据包仍可覆盖；每个条目独立生效，未配置的条目不会生成任何文件或代码。' }));
+    vanillaMobListEl = group('原版生物：行为 / 生命值 / 变种 / 掉落物', '+ 添加原版生物修改', '添加一个原版生物修改条目', function () { addVanillaMob(); });
+    vanillaRecipeListEl = group('原版配方：禁用 / 修改产物 / 替换原料', '+ 添加原版配方修改', '添加一个原版配方修改条目', function () { addVanillaRecipe(); });
+    chestLootListEl = group('战利品箱：移除 / 追加 / 完全替换', '+ 添加战利品箱修改', '添加一个战利品箱修改条目', function () { addChestLoot(); });
+    renderVanilla();
+    return sec;
+  }
+
   function buildModelsSection() {
     var addBtn = h('button', { class: 'btn small', type: 'button', text: '+ 添加模型覆盖', onclick: function () { addCustomModel(); } });
     var fileInput = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none' });
@@ -4450,7 +5015,7 @@
       fileInput.value = '';
     });
     var uploadBtn = h('button', { class: 'btn small ghost', type: 'button', text: '上传 JSON 文件', onclick: function () { fileInput.click(); } });
-    var sec = sectionShell('models', '09', '自定义模型覆盖（可选）', '默认会根据你上传的材质自动生成标准物品 / 方块模型；只有需要自定义模型结构时才在这里覆盖对应模型 JSON。实体模型不支持上传，统一使用内置人形 / 方块模板。', h('div', { class: 'inline-row' }, uploadBtn, addBtn));
+    var sec = sectionShell('models', '10', '自定义模型覆盖（可选）', '默认会根据你上传的材质自动生成标准物品 / 方块模型；只有需要自定义模型结构时才在这里覆盖对应模型 JSON。实体模型不支持上传，统一使用内置人形 / 方块模板。', h('div', { class: 'inline-row' }, uploadBtn, addBtn));
     sec.appendChild(fileInput);
     modelListEl = h('div', { class: 'card-list' });
     sec.appendChild(modelListEl);
@@ -4459,7 +5024,7 @@
   }
 
   function buildExportSection() {
-    var sec = sectionShell('export', '10', '生成与导出完整模组工程', '一键下载完整工程 ZIP：包含 Gradle Wrapper、模组源码、资源文件、数据文件、Mixin 配置与一键构建脚本，解压后用 JDK 25 即可自动构建出可安装的 JAR。');
+    var sec = sectionShell('export', '11', '生成与导出完整模组工程', '一键下载完整工程 ZIP：包含 Gradle Wrapper、模组源码、资源文件、数据文件、Mixin 配置与一键构建脚本，解压后用 JDK 25 即可自动构建出可安装的 JAR。');
     var body = h('div');
     exportSummaryEl = h('div', { class: 'note green' });
     body.appendChild(exportSummaryEl);
@@ -4488,6 +5053,7 @@
     mobs: '人形 / 方块生物，敌对 / 中立 / 被动',
     special: '容器 / 红石 / 作物 / 祭坛 / 合成台 / 仪式',
     mixins: '三种原版行为预设',
+    vanilla: '原版生物 / 配方 / 战利品箱 / 方块自然生成',
     models: '用 JSON 覆盖自动模型',
     export: '下载含 Gradle Wrapper 与一键构建脚本的 ZIP'
   };
@@ -4548,7 +5114,7 @@
     var totalContent = 0;
     projectSummaries.forEach(function (s) {
       var c = s.counts || {};
-      totalContent += (c.items || 0) + (c.blocks || 0) + (c.special || 0) + (c.recipes || 0) + (c.mobs || 0) + (c.mixins || 0) + (c.models || 0);
+      totalContent += (c.items || 0) + (c.blocks || 0) + (c.special || 0) + (c.recipes || 0) + (c.mobs || 0) + (c.mixins || 0) + (c.vanilla || 0) + (c.models || 0);
     });
     if (hubStatsEl) {
       hubStatsEl.replaceChildren(
@@ -4585,7 +5151,7 @@
     var ver = summary.modVersion || '1.0.0';
     var counts = summary.counts || {};
     var tagsBox = h('div', { class: 'project-tags' });
-    var tagDefs = [['物品', counts.items], ['方块', counts.blocks], ['特殊', counts.special], ['配方', counts.recipes], ['生物', counts.mobs], ['Mixin', counts.mixins], ['模型', counts.models]];
+    var tagDefs = [['物品', counts.items], ['方块', counts.blocks], ['特殊', counts.special], ['配方', counts.recipes], ['生物', counts.mobs], ['原版', counts.vanilla], ['Mixin', counts.mixins], ['模型', counts.models]];
     var anyTag = 0;
     tagDefs.forEach(function (td) {
       var n = Number(td[1] || 0);
@@ -4667,6 +5233,7 @@
     renderMobs();
     renderSpecial();
     renderMixins();
+    renderVanilla();
     renderModels();
     updateCounts();
   }
@@ -4953,11 +5520,15 @@
     if (exportSummaryEl) {
       var parts = [];
       if (S.items.length) parts.push(S.items.length + ' 个物品');
-      if (S.blocks.length) parts.push(S.blocks.length + ' 个普通方块');
+      var ngCount = S.blocks.filter(function (b) { return b.naturalGeneration && b.naturalGeneration.enabled; }).length;
+      if (S.blocks.length) parts.push(S.blocks.length + ' 个普通方块' + (ngCount ? '（含 ' + ngCount + ' 个可自然生成）' : ''));
       if (specialCount()) parts.push(specialCount() + ' 个特殊方块');
       if (S.recipes.length) parts.push(S.recipes.length + ' 个配方');
       if (S.mobs.length) parts.push(S.mobs.length + ' 个生物');
       if (enabledMixinCount()) parts.push(enabledMixinCount() + ' 个 Mixin 预设');
+      if ((S.vanillaMobs || []).length) parts.push((S.vanillaMobs || []).length + ' 个原版生物修改');
+      if ((S.vanillaRecipes || []).length) parts.push((S.vanillaRecipes || []).length + ' 个原版配方修改');
+      if ((S.chestLoot || []).length) parts.push((S.chestLoot || []).length + ' 个战利品箱修改');
       if (S.customModels.length) parts.push(S.customModels.length + ' 个模型覆盖');
       exportSummaryEl.textContent = parts.length
         ? '当前工程内容：' + parts.join('、') + '。导出包同时包含 fabric.mod.json、入口类、客户端类、资源与数据文件、Gradle Wrapper 与一键构建脚本（build-jar.bat / build-jar.command / build-jar.sh）。'
@@ -5408,7 +5979,7 @@
       ];
       S.blocks = [
         { _key: nk(), id: 'ruby_block', name: '红宝石块', shape: 'cube_all', texture: tBlock, hardness: 5, resistance: 6, sound: 'metal', light: 0, requiresTool: true, toolType: 'pickaxe', tier: 'iron', drops: { mode: 'self', item: '', count: 1 } },
-        { _key: nk(), id: 'ruby_ore', name: '红宝石矿石', shape: 'cube_all', texture: tOre, hardness: 3, resistance: 3, sound: 'stone', light: 0, requiresTool: true, toolType: 'pickaxe', tier: 'stone', drops: { mode: 'item', item: 'rubymod:ruby', count: 2 } },
+        { _key: nk(), id: 'ruby_ore', name: '红宝石矿石', shape: 'cube_all', texture: tOre, hardness: 3, resistance: 3, sound: 'stone', light: 0, requiresTool: true, toolType: 'pickaxe', tier: 'stone', drops: { mode: 'item', item: 'rubymod:ruby', count: 2 }, naturalGeneration: { enabled: true, dimension: 'overworld', veinSize: 6, veinsPerChunk: 4, minY: -64, maxY: 64, discardChance: 0.25 } },
         { _key: nk(), id: 'ruby_flower', name: '红宝石花', shape: 'cross', texture: tFlower, hardness: 0, resistance: 0, sound: 'grass', light: 0, requiresTool: false, toolType: 'pickaxe', tier: 'none', drops: { mode: 'self', item: '', count: 1 } },
         { _key: nk(), id: 'ruby_slab', name: '红宝石台阶', shape: 'slab', texture: tBlock, hardness: 5, resistance: 6, sound: 'metal', light: 0, requiresTool: true, toolType: 'pickaxe', tier: 'iron', drops: { mode: 'self', item: '', count: 1 } }
       ];
@@ -5443,6 +6014,21 @@
         mobMaxHealth: { enabled: true, multiplier: 1.5, mobs: ['minecraft:zombie'] }
       };
       S.customModels = [];
+      S.vanillaMobs = [
+        { _key: nk(), id: 'minecraft:zombie', health: 30, behavior: 'keep', variant: '', dropsMode: 'keep', removeItems: [], drops: [] },
+        { _key: nk(), id: 'minecraft:cow', health: '', behavior: 'keep', variant: 'warm', dropsMode: 'edit', removeItems: ['minecraft:beef'], drops: [{ item: 'rubymod:ruby', min: 1, max: 1, probability: 0.5 }] },
+        { _key: nk(), id: 'minecraft:creeper', health: '', behavior: 'passive', variant: '', dropsMode: 'keep', removeItems: [], drops: [] },
+        { _key: nk(), id: 'minecraft:sheep', health: '', behavior: 'keep', variant: 'red', dropsMode: 'edit', removeItems: ['minecraft:red_wool'], drops: [] }
+      ];
+      S.vanillaRecipes = [
+        { _key: nk(), recipeId: 'minecraft:bread', action: 'disable', setResult: false, resultId: '', resultCount: '', replacements: [] },
+        { _key: nk(), recipeId: 'minecraft:torch', action: 'modify', setResult: true, resultId: 'minecraft:redstone_torch', resultCount: 2, replacements: [{ from: 'minecraft:coal', to: 'minecraft:charcoal' }] },
+        { _key: nk(), recipeId: 'minecraft:crafting_table', action: 'modify', setResult: false, resultId: '', resultCount: '', replacements: [{ from: '#minecraft:planks', to: 'rubymod:ruby_block' }] }
+      ];
+      S.chestLoot = [
+        { _key: nk(), table: 'simple_dungeon', mode: 'edit', removeItems: ['minecraft:diamond'], drops: [{ item: 'rubymod:ruby', min: 1, max: 3, probability: 0.5 }] },
+        { _key: nk(), table: 'end_city_treasure', mode: 'replace', removeItems: [], drops: [{ item: 'rubymod:ruby', min: 2, max: 5, probability: 1 }] }
+      ];
 
       currentUid = newUid();
       currentCreatedAt = Date.now();
@@ -5454,6 +6040,9 @@
       S.blocks.forEach(function (b) { openCards[b._key] = true; });
       S.recipes.forEach(function (r) { openCards[r._key] = true; });
       S.mobs.forEach(function (m) { openCards[m._key] = true; });
+      S.vanillaMobs.forEach(function (vm) { openCards[vm._key] = true; });
+      S.vanillaRecipes.forEach(function (vr) { openCards[vr._key] = true; });
+      S.chestLoot.forEach(function (cl) { openCards[cl._key] = true; });
       previewPath = null;
       fileSearch = '';
       var searchEl = document.querySelector('.file-search');
@@ -5467,6 +6056,7 @@
       renderMobs();
       renderSpecial();
       renderMixins();
+      renderVanilla();
       renderModels();
       updateCounts();
       updateSidebarProject();
@@ -5493,6 +6083,7 @@
 
     var datalists = h('div', { style: 'display:none' },
       h('datalist', { id: 'dl-items' }), h('datalist', { id: 'dl-blocks' }), h('datalist', { id: 'dl-mobs' }), h('datalist', { id: 'dl-models' }),
+      h('datalist', { id: 'dl-vanilla-recipes' }),
       h('datalist', { id: 'dl-license' }, ['MIT', 'Apache-2.0', 'GPL-3.0', 'LGPL-3.0', 'MPL-2.0', 'CC0-1.0', 'All-Rights-Reserved'].map(function (l) { return h('option', { value: l }); })));
     document.body.appendChild(datalists);
 
@@ -5524,6 +6115,7 @@
     content.appendChild(buildMobsSection());
     content.appendChild(buildSpecialSection());
     content.appendChild(buildMixinsSection());
+    content.appendChild(buildVanillaSection());
     content.appendChild(buildModelsSection());
     content.appendChild(buildExportSection());
 
@@ -5545,6 +6137,7 @@
 
     // initial preview (minimal valid project)
     updateDatalists();
+    setDatalist('dl-vanilla-recipes', VEXTRA_RECIPE_IDS.map(function (rid) { return { value: 'minecraft:' + rid, label: vanillaRecipeOptionLabel(rid) }; }));
     runPreview();
     scheduleVanillaAtlasLoad();
 

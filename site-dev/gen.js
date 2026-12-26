@@ -120,6 +120,141 @@
   var BLOCK_FACINGS = ['north', 'east', 'south', 'west'];
   var BLOCK_FACING_Y = { north: 0, east: 90, south: 180, west: 270 };
 
+  // ---- vanilla tweaks data (shared by generator + UI through exports)
+  var VANILLA_DIMENSIONS = {
+    overworld: { label: '主世界', selector: 'foundInOverworld', minY: -64, maxY: 320 },
+    nether: { label: '下界', selector: 'foundInTheNether', minY: 0, maxY: 256 },
+    end: { label: '末地', selector: 'foundInTheEnd', minY: 0, maxY: 256 }
+  };
+  var VANILLA_BEHAVIORS = ['keep', 'passive', 'neutral', 'hostile'];
+  var DYE_VALUES = [
+    ['white', '白色'], ['orange', '橙色'], ['magenta', '品红色'], ['light_blue', '淡蓝色'], ['yellow', '黄色'], ['lime', '黄绿色'], ['pink', '粉红色'], ['gray', '灰色'],
+    ['light_gray', '淡灰色'], ['cyan', '青色'], ['purple', '紫色'], ['blue', '蓝色'], ['brown', '棕色'], ['green', '绿色'], ['red', '红色'], ['black', '黑色']
+  ];
+  var VANILLA_MOB_VARIANTS = {
+    cow: {
+      kind: 'registry', registry: 'COW_VARIANT', entityClass: 'net.minecraft.world.entity.animal.cow.Cow', invoker: null,
+      values: [['temperate', '温带'], ['cold', '寒带'], ['warm', '热带']]
+    },
+    pig: {
+      kind: 'registry', registry: 'PIG_VARIANT', entityClass: 'net.minecraft.world.entity.animal.pig.Pig', invoker: 'PigVariantInvoker',
+      values: [['temperate', '温带'], ['cold', '寒带'], ['warm', '热带']]
+    },
+    chicken: {
+      kind: 'registry', registry: 'CHICKEN_VARIANT', entityClass: 'net.minecraft.world.entity.animal.chicken.Chicken', invoker: null,
+      values: [['temperate', '温带'], ['cold', '寒带'], ['warm', '热带']]
+    },
+    cat: {
+      kind: 'registry', registry: 'CAT_VARIANT', entityClass: 'net.minecraft.world.entity.animal.feline.Cat', invoker: 'CatVariantInvoker',
+      values: [['tabby', '虎斑猫'], ['black', '黑猫'], ['red', '红猫'], ['siamese', '暹罗猫'], ['british_shorthair', '英国短毛猫'], ['calico', '三花猫'], ['persian', '波斯猫'], ['ragdoll', '布偶猫'], ['white', '白猫'], ['jellie', 'Jellie'], ['all_black', '全黑猫']]
+    },
+    wolf: {
+      kind: 'registry', registry: 'WOLF_VARIANT', entityClass: 'net.minecraft.world.entity.animal.wolf.Wolf', invoker: 'WolfVariantInvoker',
+      values: [['pale', '苍白狼'], ['spotted', '斑点狼'], ['snowy', '雪狼'], ['black', '黑狼'], ['ashen', '灰烬狼'], ['rusty', '锈色狼'], ['woods', '森林狼'], ['chestnut', '栗色狼'], ['striped', '条纹狼']]
+    },
+    frog: {
+      kind: 'registry', registry: 'FROG_VARIANT', entityClass: 'net.minecraft.world.entity.animal.frog.Frog', invoker: 'FrogVariantInvoker',
+      values: [['temperate', '温带'], ['warm', '热带'], ['cold', '寒带']]
+    },
+    sheep: {
+      kind: 'dye', entityClass: 'net.minecraft.world.entity.animal.sheep.Sheep', invoker: null,
+      values: DYE_VALUES.slice()
+    },
+    axolotl: {
+      kind: 'enum', entityClass: 'net.minecraft.world.entity.animal.axolotl.Axolotl', invoker: 'AxolotlVariantInvoker', enumFqcn: 'net.minecraft.world.entity.animal.axolotl.Axolotl.Variant',
+      values: [['lucy', '露西'], ['wild', '野生'], ['gold', '金色'], ['cyan', '青色'], ['blue', '蓝色']]
+    },
+    horse: {
+      kind: 'enum', entityClass: 'net.minecraft.world.entity.animal.equine.Horse', invoker: 'HorseVariantInvoker', enumFqcn: 'net.minecraft.world.entity.animal.equine.Variant',
+      values: [['white', '白色'], ['creamy', '奶油色'], ['chestnut', '栗色'], ['brown', '棕色'], ['black', '黑色'], ['gray', '灰色'], ['dark_brown', '深棕色']]
+    },
+    rabbit: {
+      kind: 'enum', entityClass: 'net.minecraft.world.entity.animal.rabbit.Rabbit', invoker: 'RabbitVariantInvoker', enumFqcn: 'net.minecraft.world.entity.animal.rabbit.Rabbit.Variant',
+      values: [['brown', '棕色'], ['white', '白色'], ['black', '黑色'], ['white_splotched', '白斑'], ['gold', '金色'], ['salt', '盐和胡椒'], ['evil', '杀手兔']]
+    },
+    fox: {
+      kind: 'enum', entityClass: 'net.minecraft.world.entity.animal.fox.Fox', invoker: 'FoxVariantInvoker', enumFqcn: 'net.minecraft.world.entity.animal.fox.Fox.Variant',
+      values: [['red', '红狐'], ['snow', '雪狐']]
+    },
+    parrot: {
+      kind: 'enum', entityClass: 'net.minecraft.world.entity.animal.parrot.Parrot', invoker: 'ParrotVariantInvoker', enumFqcn: 'net.minecraft.world.entity.animal.parrot.Parrot.Variant',
+      values: [['red_blue', '红蓝'], ['blue', '蓝色'], ['green', '绿色'], ['yellow_blue', '黄蓝'], ['gray', '灰色']]
+    },
+    mooshroom: {
+      kind: 'enum', entityClass: 'net.minecraft.world.entity.animal.cow.MushroomCow', invoker: 'MushroomCowVariantInvoker', enumFqcn: 'net.minecraft.world.entity.animal.cow.MushroomCow.Variant',
+      values: [['red', '红色'], ['brown', '棕色']]
+    },
+    llama: {
+      kind: 'enum', entityClass: 'net.minecraft.world.entity.animal.equine.Llama', invoker: 'LlamaVariantInvoker', enumFqcn: 'net.minecraft.world.entity.animal.equine.Llama.Variant',
+      values: [['creamy', '奶油色'], ['white', '白色'], ['brown', '棕色'], ['gray', '灰色']]
+    },
+    trader_llama: {
+      kind: 'enum', entityClass: 'net.minecraft.world.entity.animal.equine.Llama', invoker: 'LlamaVariantInvoker', enumFqcn: 'net.minecraft.world.entity.animal.equine.Llama.Variant',
+      values: [['creamy', '奶油色'], ['white', '白色'], ['brown', '棕色'], ['gray', '灰色']]
+    },
+    shulker: {
+      kind: 'optional_dye', entityClass: 'net.minecraft.world.entity.monster.Shulker', invoker: 'ShulkerVariantInvoker',
+      values: [['none', '默认（无染色）']].concat(DYE_VALUES)
+    }
+  };
+  var VANILLA_VARIANT_INVOKERS = {
+    PigVariantInvoker: { target: 'net.minecraft.world.entity.animal.pig.Pig', param: 'net.minecraft.core.Holder<net.minecraft.world.entity.animal.pig.PigVariant>' },
+    CatVariantInvoker: { target: 'net.minecraft.world.entity.animal.feline.Cat', param: 'net.minecraft.core.Holder<net.minecraft.world.entity.animal.feline.CatVariant>' },
+    WolfVariantInvoker: { target: 'net.minecraft.world.entity.animal.wolf.Wolf', param: 'net.minecraft.core.Holder<net.minecraft.world.entity.animal.wolf.WolfVariant>' },
+    FrogVariantInvoker: { target: 'net.minecraft.world.entity.animal.frog.Frog', param: 'net.minecraft.core.Holder<net.minecraft.world.entity.animal.frog.FrogVariant>' },
+    AxolotlVariantInvoker: { target: 'net.minecraft.world.entity.animal.axolotl.Axolotl', param: 'net.minecraft.world.entity.animal.axolotl.Axolotl.Variant' },
+    HorseVariantInvoker: { target: 'net.minecraft.world.entity.animal.equine.Horse', param: 'net.minecraft.world.entity.animal.equine.Variant' },
+    RabbitVariantInvoker: { target: 'net.minecraft.world.entity.animal.rabbit.Rabbit', param: 'net.minecraft.world.entity.animal.rabbit.Rabbit.Variant' },
+    FoxVariantInvoker: { target: 'net.minecraft.world.entity.animal.fox.Fox', param: 'net.minecraft.world.entity.animal.fox.Fox.Variant' },
+    ParrotVariantInvoker: { target: 'net.minecraft.world.entity.animal.parrot.Parrot', param: 'net.minecraft.world.entity.animal.parrot.Parrot.Variant' },
+    MushroomCowVariantInvoker: { target: 'net.minecraft.world.entity.animal.cow.MushroomCow', param: 'net.minecraft.world.entity.animal.cow.MushroomCow.Variant' },
+    LlamaVariantInvoker: { target: 'net.minecraft.world.entity.animal.equine.Llama', param: 'net.minecraft.world.entity.animal.equine.Llama.Variant' },
+    ShulkerVariantInvoker: { target: 'net.minecraft.world.entity.monster.Shulker', param: 'java.util.Optional<net.minecraft.world.item.DyeColor>' }
+  };
+  function vanillaExtra() {
+    if (typeof window !== 'undefined' && window.VANILLA_EXTRA) return window.VANILLA_EXTRA;
+    if (typeof globalThis !== 'undefined' && globalThis.VANILLA_EXTRA) return globalThis.VANILLA_EXTRA;
+    return null;
+  }
+  function findVanillaMob(shortId) {
+    var ext = vanillaExtra();
+    if (!ext || !Array.isArray(ext.mobs)) return null;
+    for (var i = 0; i < ext.mobs.length; i++) { if (ext.mobs[i] && ext.mobs[i].id === shortId) return ext.mobs[i]; }
+    return null;
+  }
+  function canonicalItemId(s) {
+    var t = String(s === undefined || s === null ? '' : s).trim();
+    if (t && t.indexOf(':') < 0 && /^[a-z0-9_./-]+$/.test(t)) t = 'minecraft:' + t;
+    return t;
+  }
+  function canonicalIngredientRef(s) {
+    var t = String(s === undefined || s === null ? '' : s).trim();
+    if (!t) return '';
+    if (t.charAt(0) === '#') return '#' + canonicalItemId(t.slice(1));
+    return canonicalItemId(t);
+  }
+  function isIngredientRefText(s) {
+    var t = canonicalIngredientRef(s);
+    return /^#?([a-z0-9_.-]+:)?[a-z0-9_./-]+$/.test(t);
+  }
+  function vanillaMobShortId(id) {
+    var s = String(id === undefined || id === null ? '' : id).trim();
+    if (s.indexOf('minecraft:') === 0) s = s.slice(10);
+    return s;
+  }
+  function vanillaRecipeKey(id) {
+    var s = String(id === undefined || id === null ? '' : id).trim();
+    if (s.indexOf('minecraft:') === 0) s = s.slice(10);
+    return s;
+  }
+  function vanillaTableKey(id) {
+    var s = String(id === undefined || id === null ? '' : id).trim();
+    if (s.indexOf('minecraft:chests/') === 0) s = s.slice('minecraft:chests/'.length);
+    else if (s.indexOf('chests/') === 0) s = s.slice('chests/'.length);
+    else if (s.indexOf('minecraft:') === 0) s = s.slice(10);
+    return s;
+  }
+
   var JAVA_KEYWORDS = ('abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public return short static strictfp super switch synchronized this throw throws transient try void volatile while true false null var record yield sealed permits').split(' ').reduce(function (o, k) { o[k] = true; return o; }, {});
 
   function jf(n) {
@@ -387,6 +522,128 @@
     });
   }
 
+  function normalizeLootDrops(list) {
+    return (Array.isArray(list) ? list : []).filter(function (d) { return d && String(d.item || '').trim(); }).map(function (d) {
+      var min = clamp(ji(d.min, 1), 1, 64);
+      var max = Math.max(min, clamp(ji(d.max, min), 1, 64));
+      var chanceRaw = d.probability === undefined || d.probability === null || d.probability === '' ? 1 : Number(d.probability);
+      var chance = isFinite(chanceRaw) ? clamp(chanceRaw, 0, 1) : 1;
+      return { item: canonicalItemId(d.item), min: min, max: max, probability: chance };
+    });
+  }
+  function buildLootDropPools(drops) {
+    var pools = [];
+    (drops || []).forEach(function (d) {
+      if (!d || !d.item || d.probability <= 0) return;
+      var count = d.min === d.max ? d.min : { type: 'minecraft:uniform', min: d.min, max: d.max };
+      var pool = { rolls: 1, entries: [{ type: 'minecraft:item', name: d.item, modifier: { type: 'minecraft:set_count', count: count } }] };
+      if (d.probability < 1) pool.condition = { type: 'minecraft:random_chance', chance: d.probability };
+      pools.push(pool);
+    });
+    return pools;
+  }
+  function filterLootEntries(entries, removeSet) {
+    var out = [];
+    (entries || []).forEach(function (e) {
+      if (!e || typeof e !== 'object') return;
+      if (e.type === 'minecraft:item' && typeof e.name === 'string' && removeSet[canonicalItemId(e.name)]) return;
+      if (Array.isArray(e.children)) {
+        e.children = filterLootEntries(e.children, removeSet);
+        if (!e.children.length) return;
+      }
+      out.push(e);
+    });
+    return out;
+  }
+  function modifyLootTable(orig, mode, removeItems, drops) {
+    var obj = JSON.parse(JSON.stringify(orig || {}));
+    var removeSet = {};
+    (removeItems || []).forEach(function (id) { var c = canonicalItemId(id); if (c) removeSet[c] = true; });
+    var added = buildLootDropPools(drops);
+    if (mode === 'replace') {
+      delete obj.pools;
+      if (added.length) obj.pools = added;
+      return obj;
+    }
+    if (Array.isArray(obj.pools)) {
+      obj.pools.forEach(function (pool) {
+        if (pool && Array.isArray(pool.entries)) {
+          pool.entries = filterLootEntries(pool.entries, removeSet);
+        }
+      });
+      obj.pools = obj.pools.filter(function (pool) { return pool && Array.isArray(pool.entries) && pool.entries.length > 0; });
+      if (!obj.pools.length) delete obj.pools;
+    }
+    if (added.length) {
+      if (!Array.isArray(obj.pools)) obj.pools = [];
+      obj.pools = obj.pools.concat(added);
+    }
+    return obj;
+  }
+  function recipeHasIngredient(value, from, skipResult) {
+    if (typeof value === 'string') return value === from;
+    if (Array.isArray(value)) {
+      for (var i = 0; i < value.length; i++) { if (recipeHasIngredient(value[i], from, skipResult)) return true; }
+      return false;
+    }
+    if (value && typeof value === 'object') {
+      var keys = Object.keys(value);
+      for (var k = 0; k < keys.length; k++) {
+        var key = keys[k];
+        if (skipResult && (key === 'result' || key === 'output')) continue;
+        if (recipeHasIngredient(value[key], from, skipResult)) return true;
+      }
+    }
+    return false;
+  }
+  function replaceRecipeIngredient(node, from, to) {
+    if (Array.isArray(node)) {
+      for (var i = 0; i < node.length; i++) {
+        if (typeof node[i] === 'string') { if (node[i] === from) node[i] = to; }
+        else if (node[i] && typeof node[i] === 'object') replaceRecipeIngredient(node[i], from, to);
+      }
+    } else if (node && typeof node === 'object') {
+      Object.keys(node).forEach(function (k) {
+        if (k === 'result' || k === 'output') return;
+        var v = node[k];
+        if (typeof v === 'string') { if (v === from) node[k] = to; }
+        else if (v && typeof v === 'object') replaceRecipeIngredient(v, from, to);
+      });
+    }
+  }
+  function modifyRecipeJson(orig, entry) {
+    var obj = JSON.parse(JSON.stringify(orig || {}));
+    if ((entry.action || 'disable') === 'disable') {
+      var out = { 'fabric:load_conditions': [{ condition: 'fabric:false' }] };
+      Object.keys(obj).forEach(function (k) { out[k] = obj[k]; });
+      return out;
+    }
+    if (entry.setResult && obj.result && typeof obj.result === 'object') {
+      obj.result.id = entry.resultId;
+      if (entry.resultCount !== '' && entry.resultCount !== undefined && entry.resultCount !== null) {
+        var rc = clamp(Number(entry.resultCount), 1, 64);
+        if (rc <= 1) delete obj.result.count; else obj.result.count = rc;
+      }
+    }
+    (entry.replacements || []).forEach(function (rp) {
+      if (rp.from && rp.to) replaceRecipeIngredient(obj, rp.from, rp.to);
+    });
+    return obj;
+  }
+  function validateLootDrops(errors, label, drops) {
+    (Array.isArray(drops) ? drops : []).forEach(function (d) {
+      if (!d) return;
+      if (!isMcId(canonicalItemId(d.item))) errors.push(label + ' 掉落物 ID 无效: ' + (d.item || ''));
+      if (d.min !== undefined && d.min !== null && d.min !== '' && !(Number.isInteger(Number(d.min)) && Number(d.min) >= 1 && Number(d.min) <= 64)) errors.push(label + ' 掉落最少数量需为 1-64 的整数');
+      if (d.max !== undefined && d.max !== null && d.max !== '' && !(Number.isInteger(Number(d.max)) && Number(d.max) >= 1 && Number(d.max) <= 64)) errors.push(label + ' 掉落最多数量需为 1-64 的整数');
+      if (d.min !== '' && d.max !== '' && d.min !== undefined && d.max !== undefined && d.min !== null && d.max !== null && Number(d.min) > Number(d.max)) errors.push(label + ' 掉落最少数量不能大于最多数量');
+      if (d.probability !== undefined && d.probability !== null && d.probability !== '') {
+        var p = Number(d.probability);
+        if (!isFinite(p) || p < 0 || p > 1) errors.push(label + ' 掉落概率需为 0-1 之间的数字');
+      }
+    });
+  }
+
   function validateConfig(config) {
     var errors = [];
     if (!config || typeof config !== 'object') return ['配置无效'];
@@ -514,6 +771,30 @@
       if (b.requiresTool && !b.toolType) errors.push(label + ' 勾选“需要正确工具”时必须选择工具类型');
       var dr = b.drops || {};
       if (dr.mode === 'item' && !isMcId(dr.item)) errors.push(label + ' 自定义掉落物 ID 无效');
+      var ng = b.naturalGeneration;
+      if (ng && ng.enabled) {
+        if ((b.shape || 'cube_all') !== 'cube_all') {
+          errors.push(label + ' 自然生成仅支持完整立方体（cube_all）方块，请切换形状或关闭自然生成');
+        } else {
+          var wgDim = ng.dimension || 'overworld';
+          var wgLim = VANILLA_DIMENSIONS[wgDim];
+          if (!wgLim) {
+            errors.push(label + ' 自然生成维度无效');
+          } else {
+            var wgSize = strictInt(ng.veinSize, 9);
+            var wgCount = strictInt(ng.veinsPerChunk, 4);
+            if (!(wgSize >= 1 && wgSize <= 64)) errors.push(label + ' 自然生成矿脉大小需为 1-64 的整数');
+            if (!(wgCount >= 1 && wgCount <= 100)) errors.push(label + ' 自然生成每区块矿脉数需为 1-100 的整数');
+            var wgMin = strictInt(ng.minY, wgLim.minY);
+            var wgMax = strictInt(ng.maxY, wgLim.maxY);
+            if (!(wgMin >= wgLim.minY && wgMin <= wgLim.maxY)) errors.push(label + ' 自然生成最低高度需在 ' + wgLim.minY + ' 到 ' + wgLim.maxY + ' 之间');
+            if (!(wgMax >= wgLim.minY && wgMax <= wgLim.maxY)) errors.push(label + ' 自然生成最高高度需在 ' + wgLim.minY + ' 到 ' + wgLim.maxY + ' 之间');
+            if (wgMin > wgMax) errors.push(label + ' 自然生成最低高度不能高于最高高度');
+            var wgDiscard = ng.discardChance === undefined || ng.discardChance === null || ng.discardChance === '' ? 0 : Number(ng.discardChance);
+            if (!isFinite(wgDiscard) || wgDiscard < 0 || wgDiscard > 1) errors.push(label + ' 自然生成暴露空气丢弃概率需为 0-1 之间的数字');
+          }
+        }
+      }
     });
 
     var crafterMap = {};
@@ -747,6 +1028,94 @@
       if (!mx.mobMaxHealth.mobs || !mx.mobMaxHealth.mobs.length) errors.push('生物生命上限 Mixin 需要至少选择一个原版生物');
       (mx.mobMaxHealth.mobs || []).forEach(function (id) { if (!isMcId(id)) errors.push('Mixin 生物 ID 无效: ' + id); });
     }
+
+    var ext = vanillaExtra();
+    var rawVanillaMobs = Array.isArray(config.vanillaMobs) ? config.vanillaMobs : [];
+    if (rawVanillaMobs.length && !ext) errors.push('原版生物修改功能需要原版数据文件（vanilla-extra.js）');
+    var seenVanillaMobs = {};
+    rawVanillaMobs.forEach(function (vm, i) {
+      var vShort = vanillaMobShortId(vm && vm.id);
+      var label = '原版生物 ' + (vShort || ('#' + (i + 1)));
+      if (!ext || !findVanillaMob(vShort)) { errors.push(label + ' ID 无效或不是支持的原版生物'); return; }
+      if (seenVanillaMobs[vShort]) errors.push('原版生物重复配置: ' + vShort);
+      seenVanillaMobs[vShort] = true;
+      if (vm.health !== undefined && vm.health !== null && vm.health !== '') {
+        var vh = Number(vm.health);
+        if (!isFinite(vh) || vh < 1 || vh > 100000) errors.push(label + ' 最大生命值需为 1-100000 之间的数字');
+      }
+      var vBehavior = vm.behavior === undefined || vm.behavior === null || vm.behavior === '' ? 'keep' : vm.behavior;
+      if (VANILLA_BEHAVIORS.indexOf(vBehavior) < 0) errors.push(label + ' 行为模式无效');
+      if (vm.variant !== undefined && vm.variant !== null && vm.variant !== '') {
+        var vMeta = VANILLA_MOB_VARIANTS[vShort];
+        if (!vMeta) errors.push(label + ' 该生物不支持修改变种');
+        else if (!vMeta.values.some(function (v) { return v[0] === vm.variant; })) errors.push(label + ' 变种无效: ' + vm.variant);
+      }
+      var vDropMode = vm.dropsMode === undefined || vm.dropsMode === null || vm.dropsMode === '' ? 'keep' : vm.dropsMode;
+      if (['keep', 'edit', 'replace'].indexOf(vDropMode) < 0) errors.push(label + ' 掉落修改模式无效');
+      if (vDropMode !== 'keep') {
+        (Array.isArray(vm.removeItems) ? vm.removeItems : []).forEach(function (it) { if (!isMcId(canonicalItemId(it))) errors.push(label + ' 移除物品 ID 无效: ' + (it || '')); });
+        validateLootDrops(errors, label, vm.drops);
+      }
+    });
+
+    var rawVanillaRecipes = Array.isArray(config.vanillaRecipes) ? config.vanillaRecipes : [];
+    if (rawVanillaRecipes.length && !ext) errors.push('原版配方修改功能需要原版数据文件（vanilla-extra.js）');
+    var seenVanillaRecipes = {};
+    rawVanillaRecipes.forEach(function (vr, i) {
+      var rKey = vanillaRecipeKey(vr && vr.recipeId);
+      var label = '原版配方 ' + (rKey || ('#' + (i + 1)));
+      var orig = ext && ext.recipes ? ext.recipes[rKey] : null;
+      if (!orig) { errors.push(label + ' 不存在于原版配方数据'); return; }
+      if (seenVanillaRecipes[rKey]) errors.push('原版配方重复配置: ' + rKey);
+      seenVanillaRecipes[rKey] = true;
+      var vAction = vr.action === undefined || vr.action === null || vr.action === '' ? 'disable' : vr.action;
+      if (['disable', 'modify'].indexOf(vAction) < 0) { errors.push(label + ' 操作类型无效'); return; }
+      if (vAction === 'modify') {
+        var hasChange = false;
+        if (vr.setResult) {
+          if (!orig.result || typeof orig.result !== 'object') {
+            errors.push(label + ' 该配方没有 result 产物字段，无法替换产物（仍可替换原料）');
+          } else {
+            if (!isMcId(canonicalItemId(vr.resultId))) errors.push(label + ' 替换产物 ID 无效');
+            else hasChange = true;
+            if (vr.resultCount !== undefined && vr.resultCount !== null && vr.resultCount !== '') {
+              var rc = Number(vr.resultCount);
+              if (!(Number.isInteger(rc) && rc >= 1 && rc <= 64)) errors.push(label + ' 替换产物数量需为 1-64 的整数');
+            }
+          }
+        }
+        var reps = Array.isArray(vr.replacements) ? vr.replacements : [];
+        reps.forEach(function (rp, ri) {
+          if (!rp || !isIngredientRefText(rp.from) || !isIngredientRefText(rp.to)) {
+            errors.push(label + ' 第 ' + (ri + 1) + ' 条原料替换格式无效');
+            return;
+          }
+          var fromRef = canonicalIngredientRef(rp.from);
+          if (!recipeHasIngredient(orig, fromRef, true)) {
+            errors.push(label + ' 原配方中未找到原料: ' + fromRef);
+            return;
+          }
+          hasChange = true;
+        });
+        if (!hasChange) errors.push(label + ' 修改模式至少需要设置替换产物或一条有效原料替换');
+      }
+    });
+
+    var rawChestLoot = Array.isArray(config.chestLoot) ? config.chestLoot : [];
+    if (rawChestLoot.length && !ext) errors.push('战利品箱修改功能需要原版数据文件（vanilla-extra.js）');
+    var seenChests = {};
+    rawChestLoot.forEach(function (cl, i) {
+      var tKey = vanillaTableKey(cl && cl.table);
+      var label = '战利品箱 ' + (tKey || ('#' + (i + 1)));
+      var orig = ext && ext.chests ? ext.chests[tKey] : null;
+      if (!orig) { errors.push(label + ' 不存在于原版战利品箱数据'); return; }
+      if (seenChests[tKey]) errors.push('战利品箱重复配置: ' + tKey);
+      seenChests[tKey] = true;
+      var cMode = cl.mode === undefined || cl.mode === null || cl.mode === '' ? 'edit' : cl.mode;
+      if (['edit', 'replace'].indexOf(cMode) < 0) { errors.push(label + ' 修改模式无效'); return; }
+      if (cMode === 'edit') (Array.isArray(cl.removeItems) ? cl.removeItems : []).forEach(function (it) { if (!isMcId(canonicalItemId(it))) errors.push(label + ' 移除物品 ID 无效: ' + (it || '')); });
+      validateLootDrops(errors, label, cl.drops);
+    });
 
     (config.customModels || []).forEach(function (cm) {
       if (!/^models\/(item|block)\/[a-z0-9_]+$/.test(cm.target || '')) errors.push('自定义模型目标路径无效: ' + (cm.target || ''));
@@ -1118,6 +1487,45 @@
     var rituals = Array.isArray(config.rituals) ? config.rituals : [];
     var customModels = config.customModels || [];
     var mx = config.mixins || {};
+    var ext = vanillaExtra();
+    var vanillaMobs = (Array.isArray(config.vanillaMobs) ? config.vanillaMobs : []).map(function (vm) {
+      return {
+        id: vanillaMobShortId(vm.id),
+        health: vm.health === undefined || vm.health === null || vm.health === '' ? null : Number(vm.health),
+        behavior: vm.behavior === undefined || vm.behavior === null || vm.behavior === '' ? 'keep' : vm.behavior,
+        variant: vm.variant === undefined || vm.variant === null ? '' : String(vm.variant),
+        dropsMode: vm.dropsMode === undefined || vm.dropsMode === null || vm.dropsMode === '' ? 'keep' : vm.dropsMode,
+        removeItems: (Array.isArray(vm.removeItems) ? vm.removeItems : []).map(function (s) { return canonicalItemId(s); }).filter(Boolean),
+        drops: normalizeLootDrops(vm.drops)
+      };
+    });
+    var vanillaRecipes = (Array.isArray(config.vanillaRecipes) ? config.vanillaRecipes : []).map(function (vr) {
+      return {
+        recipeId: vanillaRecipeKey(vr.recipeId),
+        action: vr.action === undefined || vr.action === null || vr.action === '' ? 'disable' : vr.action,
+        setResult: !!vr.setResult,
+        resultId: canonicalItemId(vr.resultId || ''),
+        resultCount: vr.resultCount === undefined || vr.resultCount === null || vr.resultCount === '' ? '' : Number(vr.resultCount),
+        replacements: (Array.isArray(vr.replacements) ? vr.replacements : []).filter(function (rp) { return rp && rp.from && rp.to; }).map(function (rp) { return { from: canonicalIngredientRef(rp.from), to: canonicalIngredientRef(rp.to) }; })
+      };
+    });
+    var chestLoot = (Array.isArray(config.chestLoot) ? config.chestLoot : []).map(function (cl) {
+      return {
+        table: vanillaTableKey(cl.table),
+        mode: cl.mode === undefined || cl.mode === null || cl.mode === '' ? 'edit' : cl.mode,
+        removeItems: (Array.isArray(cl.removeItems) ? cl.removeItems : []).map(function (s) { return canonicalItemId(s); }).filter(Boolean),
+        drops: normalizeLootDrops(cl.drops)
+      };
+    });
+    var hasVanillaRuntime = vanillaMobs.some(function (vm) { return vm.health !== null || vm.behavior !== 'keep' || vm.variant !== ''; });
+    var needPassiveMixin = vanillaMobs.some(function (vm) { return vm.behavior === 'passive'; });
+    var needMobSelectorMixin = vanillaMobs.some(function (vm) { return vm.behavior === 'hostile' || vm.behavior === 'neutral'; });
+    var usedVariantInvokers = {};
+    vanillaMobs.forEach(function (vm) {
+      if (!vm.variant) return;
+      var vMeta = VANILLA_MOB_VARIANTS[vm.id];
+      if (vMeta && vMeta.invoker) usedVariantInvokers[vMeta.invoker] = true;
+    });
 
     var cropTextures = [];
     if (crop) {
@@ -1132,6 +1540,10 @@
     if (mixinBlockSpeed) mixinNames.push('BlockBreakSpeedMixin');
     if (mixinStack) mixinNames.push('ItemMaxStackSizeMixin');
     if (mixinMobHealth) mixinNames.push('MobMaxHealthMixin');
+    if (needPassiveMixin) mixinNames.push('MobBehaviorMixin');
+    if (needMobSelectorMixin) mixinNames.push('MobTargetSelectorAccessor');
+    if (needMobSelectorMixin) mixinNames.push('AttributeMapAccessor');
+    Object.keys(usedVariantInvokers).sort().forEach(function (name) { mixinNames.push(name); });
     var hasMixins = mixinNames.length > 0;
     var needsClient = mobs.length > 0 || !!container || crafters.length > 0;
     var needsAW = mobs.some(function (m) { return m.naturalSpawn && m.naturalSpawn.enabled; });
@@ -1767,6 +2179,7 @@
     var blockFields = [];
     var blockBody = [];
     var blockInnerClassNeeded = {};
+    var worldgenEntries = [];
 
     function propsExpr(id, o) {
       var s = 'BlockBehaviour.Properties.of().setId(blockKey("' + id + '")).strength(' + jf(o.hardness) + ', ' + jf(o.resistance) + ').sound(BlockSoundSets.' + (SOUND_SETS[o.sound] || 'STONE') + ')';
@@ -1867,6 +2280,46 @@
       if (b.tier === 'stone') tags.needs_stone_tool.push(ns + ':' + b.id);
       if (b.tier === 'iron') tags.needs_iron_tool.push(ns + ':' + b.id);
       if (b.tier === 'diamond') tags.needs_diamond_tool.push(ns + ':' + b.id);
+
+      // natural worldgen (ore vein) — only when explicitly enabled and shape is a full cube
+      var wg = b.naturalGeneration;
+      if (wg && wg.enabled && shape === 'cube_all') {
+        var wgDim = VANILLA_DIMENSIONS[wg.dimension] ? wg.dimension : 'overworld';
+        var wgLim = VANILLA_DIMENSIONS[wgDim];
+        var wgSize = clamp(strictInt(wg.veinSize, 9), 1, 64);
+        var wgCount = clamp(strictInt(wg.veinsPerChunk, 4), 1, 100);
+        var wgMin = clamp(strictInt(wg.minY, wgLim.minY), wgLim.minY, wgLim.maxY);
+        var wgMax = clamp(strictInt(wg.maxY, wgLim.maxY), wgLim.minY, wgLim.maxY);
+        if (wgMin > wgMax) { var wgTmp = wgMin; wgMin = wgMax; wgMax = wgTmp; }
+        var wgDiscardRaw = wg.discardChance === undefined || wg.discardChance === null || wg.discardChance === '' ? 0 : Number(wg.discardChance);
+        var wgDiscard = isFinite(wgDiscardRaw) ? clamp(wgDiscardRaw, 0, 1) : 0;
+        var wgState = ns + ':' + b.id;
+        var wgTargets = [];
+        if (wgDim === 'overworld') {
+          wgTargets.push({ state: wgState, target: { predicate_type: 'minecraft:tag_match', tag: 'minecraft:stone_ore_replaceables' } });
+          wgTargets.push({ state: wgState, target: { predicate_type: 'minecraft:tag_match', tag: 'minecraft:deepslate_ore_replaceables' } });
+        } else if (wgDim === 'nether') {
+          wgTargets.push({ state: wgState, target: { predicate_type: 'minecraft:tag_match', tag: 'minecraft:base_stone_nether' } });
+        } else {
+          wgTargets.push({ state: wgState, target: { predicate_type: 'minecraft:block_match', block: 'minecraft:end_stone' } });
+        }
+        addJson('src/main/resources/data/' + ns + '/worldgen/feature/' + b.id + '.json', {
+          type: 'minecraft:ore',
+          discard_chance_on_air_exposure: wgDiscard,
+          size: wgSize,
+          targets: wgTargets
+        });
+        addJson('src/main/resources/data/' + ns + '/worldgen/placed_feature/' + b.id + '.json', {
+          feature: ns + ':' + b.id,
+          placement: [
+            { type: 'minecraft:count', count: wgCount },
+            { type: 'minecraft:in_square' },
+            { type: 'minecraft:height_range', height: { type: 'minecraft:uniform', min_inclusive: { absolute: wgMin }, max_inclusive: { absolute: wgMax } } },
+            { type: 'minecraft:biome' }
+          ]
+        });
+        worldgenEntries.push({ id: b.id, dimension: wgDim });
+      }
     });
 
     // ---------------- container
@@ -2063,6 +2516,64 @@
       if (obj) addJson('src/main/resources/data/' + ns + '/recipe/' + r.id + '.json', obj);
     });
 
+    // ---------------- vanilla data overrides (recipes / chest loot / entity loot)
+    if (ext) {
+      vanillaRecipes.forEach(function (vr) {
+        var origRecipe = ext.recipes ? ext.recipes[vr.recipeId] : null;
+        if (!origRecipe) return;
+        addJson('src/main/resources/data/minecraft/recipe/' + vr.recipeId + '.json', modifyRecipeJson(origRecipe, vr));
+      });
+      chestLoot.forEach(function (cl) {
+        var origChest = ext.chests ? ext.chests[cl.table] : null;
+        if (!origChest) return;
+        if (cl.mode === 'edit' && !cl.removeItems.length && !cl.drops.some(function (d) { return d.probability > 0; })) return;
+        addJson('src/main/resources/data/minecraft/loot_table/chests/' + cl.table + '.json', modifyLootTable(origChest, cl.mode, cl.removeItems, cl.drops));
+      });
+      vanillaMobs.forEach(function (vm) {
+        if (vm.dropsMode === 'keep') return;
+        var origLoot = ext.entities ? ext.entities[vm.id] : null;
+        if (!origLoot) return;
+        var noop = vm.dropsMode === 'edit' && !vm.removeItems.length && !vm.drops.some(function (d) { return d.probability > 0; });
+        if (noop) return;
+        addJson('src/main/resources/data/minecraft/loot_table/entities/' + vm.id + '.json', modifyLootTable(origLoot, vm.dropsMode, vm.removeItems, vm.drops));
+        if (vm.id === 'sheep') {
+          var colors = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'pink', 'gray', 'light_gray', 'cyan', 'purple', 'blue', 'brown', 'green', 'red', 'black'];
+          colors.forEach(function (color) {
+            var woolId = 'minecraft:' + color + '_wool';
+            if (vm.dropsMode !== 'replace' && vm.removeItems.indexOf(woolId) < 0) return;
+            addJson('src/main/resources/data/minecraft/loot_table/entities/sheep/' + color + '.json', {
+              type: 'minecraft:entity',
+              random_sequence: 'minecraft:entities/sheep/' + color
+            });
+          });
+        }
+      });
+    }
+
+    // ---------------- ModWorldGen.java (natural block generation)
+    if (worldgenEntries.length) {
+      var wgCalls = worldgenEntries.map(function (w) {
+        var sel = VANILLA_DIMENSIONS[w.dimension].selector;
+        return '        BiomeModifications.addFeature(BiomeSelectors.' + sel + '(), GenerationStep.Decoration.UNDERGROUND_ORES, ResourceKey.create(Registries.PLACED_FEATURE, Identifier.fromNamespaceAndPath(' + className + '.MOD_ID, "' + w.id + '")));';
+      }).join('\n');
+      add('src/main/java/' + pkgPath + '/ModWorldGen.java',
+        'package ' + pkg + ';\n\n' +
+        'import net.fabricmc.fabric.api.biome.v1.BiomeModifications;\n' +
+        'import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;\n' +
+        'import net.minecraft.core.registries.Registries;\n' +
+        'import net.minecraft.resources.Identifier;\n' +
+        'import net.minecraft.resources.ResourceKey;\n' +
+        'import net.minecraft.world.level.levelgen.GenerationStep;\n' +
+        'import net.minecraft.world.level.levelgen.placement.PlacedFeature;\n\n' +
+        'public final class ModWorldGen {\n' +
+        '    public static void register() {\n' +
+        wgCalls + '\n' +
+        '    }\n\n' +
+        '    private ModWorldGen() {\n' +
+        '    }\n' +
+        '}\n');
+    }
+
     // ---------------- entities / mobs
     var mobEntityMeta = [];
     function neutralAggroJava(M, m) {
@@ -2163,6 +2674,8 @@
     if (items.length || crop || hasContent) initCalls.push('        ModItems.register();');
     if (container || crafters.length) initCalls.push('        ModBlockEntities.register();\n        ModMenus.register();');
     if (mobs.length) initCalls.push('        ModEntities.register();');
+    if (worldgenEntries.length) initCalls.push('        ModWorldGen.register();');
+    if (hasVanillaRuntime) initCalls.push('        VanillaMobTweaks.register();');
     if (hasContent) initCalls.push('        ModItems.registerCreativeTab();');
     add('src/main/java/' + pkgPath + '/' + className + '.java',
       'package ' + pkg + ';\n\n' +
@@ -4771,6 +5284,196 @@
         '}\n');
     }
 
+    // ---------------- vanilla mob tweaks (health / behavior / variant runtime)
+    var hasAnyBehaviorChange = vanillaMobs.some(function (vm) { return vm.behavior !== 'keep'; });
+    var hasNeutralBehavior = vanillaMobs.some(function (vm) { return vm.behavior === 'neutral'; });
+    var hasHostileBehavior = vanillaMobs.some(function (vm) { return vm.behavior === 'hostile'; });
+    function vanillaVariantCode(shortId, variant) {
+      var vMeta = VANILLA_MOB_VARIANTS[shortId];
+      if (!vMeta || !variant) return '';
+      var val = String(variant);
+      var lines = [];
+      lines.push('            if (entity instanceof ' + vMeta.entityClass + ' target) {');
+      if (vMeta.kind === 'registry') {
+        lines.push('                var holder = entity.registryAccess().lookupOrThrow(Registries.' + vMeta.registry + ').get(Identifier.parse("minecraft:' + val + '"));');
+        lines.push('                if (holder.isPresent()) {');
+        if (vMeta.invoker) lines.push('                    ((' + vMeta.invoker + ') (Object) target).mod$setVariant(holder.get());');
+        else lines.push('                    target.setVariant(holder.get());');
+        lines.push('                }');
+      } else if (vMeta.kind === 'dye') {
+        lines.push('                target.setColor(net.minecraft.world.item.DyeColor.valueOf("' + val.toUpperCase() + '"));');
+      } else if (vMeta.kind === 'enum') {
+        lines.push('                ((' + vMeta.invoker + ') (Object) target).mod$setVariant(' + vMeta.enumFqcn + '.valueOf("' + val.toUpperCase() + '"));');
+      } else if (vMeta.kind === 'optional_dye') {
+        var expr = val === 'none' ? 'java.util.Optional.empty()' : 'java.util.Optional.of(net.minecraft.world.item.DyeColor.valueOf("' + val.toUpperCase() + '"))';
+        lines.push('                ((' + vMeta.invoker + ') (Object) target).mod$setVariant(' + expr + ');');
+      }
+      lines.push('            }');
+      return lines.join('\n');
+    }
+    function entityTypeSetExpr(ids) {
+      if (!ids.length) return 'Set.of()';
+      return 'Set.of(' + ids.map(function (id) { return 'BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:' + id + '"))'; }).join(', ') + ')';
+    }
+    if (hasVanillaRuntime) {
+      var vmt = [];
+      vmt.push('package ' + pkg + ';');
+      vmt.push('');
+      vmt.push('import java.util.Set;');
+      vmt.push('import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;');
+      vmt.push('import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;');
+      vmt.push('import net.minecraft.core.registries.BuiltInRegistries;');
+      if (vanillaMobs.some(function (vm) { return vm.variant && VANILLA_MOB_VARIANTS[vm.id] && VANILLA_MOB_VARIANTS[vm.id].kind === 'registry'; })) vmt.push('import net.minecraft.core.registries.Registries;');
+      vmt.push('import net.minecraft.resources.Identifier;');
+      vmt.push('import net.minecraft.world.damagesource.DamageSource;');
+      vmt.push('import net.minecraft.world.entity.Entity;');
+      vmt.push('import net.minecraft.world.entity.EntityType;');
+      vmt.push('import net.minecraft.world.entity.LivingEntity;');
+      vmt.push('import net.minecraft.world.entity.Mob;');
+      if (hasAnyBehaviorChange) {
+        vmt.push('import net.minecraft.world.entity.PathfinderMob;');
+        vmt.push('import net.minecraft.world.entity.ai.goal.GoalSelector;');
+        vmt.push('import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;');
+        vmt.push('import net.minecraft.world.entity.ai.goal.PanicGoal;');
+        vmt.push('import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;');
+        vmt.push('import net.minecraft.world.entity.monster.Enemy;');
+        vmt.push('import net.minecraft.world.entity.player.Player;');
+      }
+      if (needMobSelectorMixin) {
+        vmt.push('import net.minecraft.world.entity.ai.attributes.AttributeInstance;');
+        vmt.push('import net.minecraft.world.entity.ai.attributes.AttributeMap;');
+        vmt.push('import net.minecraft.world.entity.ai.attributes.Attributes;');
+        vmt.push('import ' + pkg + '.mixin.AttributeMapAccessor;');
+        vmt.push('import ' + pkg + '.mixin.MobTargetSelectorAccessor;');
+      }
+      Object.keys(usedVariantInvokers).sort().forEach(function (name) { vmt.push('import ' + pkg + '.mixin.' + name + ';'); });
+      vmt.push('');
+      vmt.push('public final class VanillaMobTweaks {');
+      if (hasAnyBehaviorChange) {
+        vmt.push('    private static final Set<EntityType<?>> PASSIVE = ' + entityTypeSetExpr(vanillaMobs.filter(function (vm) { return vm.behavior === 'passive'; }).map(function (vm) { return vm.id; })) + ';');
+        vmt.push('    private static final Set<EntityType<?>> NEUTRAL = ' + entityTypeSetExpr(vanillaMobs.filter(function (vm) { return vm.behavior === 'neutral'; }).map(function (vm) { return vm.id; })) + ';');
+        vmt.push('    private static final Set<EntityType<?>> HOSTILE = ' + entityTypeSetExpr(vanillaMobs.filter(function (vm) { return vm.behavior === 'hostile'; }).map(function (vm) { return vm.id; })) + ';');
+      }
+      var runtimeEntries = vanillaMobs.filter(function (vm) { return vm.health !== null || vm.variant; }).map(function (vm, i) { return { vm: vm, constName: 'TARGET_' + i }; });
+      runtimeEntries.forEach(function (entry) {
+        vmt.push('    private static final EntityType<?> ' + entry.constName + ' = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:' + entry.vm.id + '"));');
+      });
+      if (runtimeEntries.length) vmt.push('');
+      vmt.push('    public static void register() {');
+      vmt.push('        ServerEntityEvents.ENTITY_LOAD.register((entity, level) -> mod$onEntityLoad(entity));');
+      if (hasNeutralBehavior) vmt.push('        ServerLivingEntityEvents.AFTER_DAMAGE.register((entity, source, baseDamage, damageTaken, blocked) -> mod$onAfterDamage(entity, source, damageTaken, blocked));');
+      vmt.push('    }');
+      if (needPassiveMixin) {
+        vmt.push('');
+        vmt.push('    public static boolean isPassive(Mob mob) {');
+        vmt.push('        return PASSIVE.contains(mob.getType());');
+        vmt.push('    }');
+      }
+      vmt.push('');
+      vmt.push('    private static void mod$onEntityLoad(Entity entity) {');
+      runtimeEntries.forEach(function (entry) {
+        var vm = entry.vm;
+        vmt.push('        if (entity.getType() == ' + entry.constName + ') {');
+        if (vm.health !== null) {
+          vmt.push('            if (entity instanceof LivingEntity living) {');
+          vmt.push('                mod$applyHealth(living, ' + jf(vm.health) + ');');
+          vmt.push('            }');
+        }
+        if (vm.variant) {
+          var vCode = vanillaVariantCode(vm.id, vm.variant);
+          if (vCode) vmt.push(vCode);
+        }
+        vmt.push('        }');
+      });
+      if (hasAnyBehaviorChange) {
+        vmt.push('        if (entity instanceof Mob mob) {');
+        vmt.push('            mod$applyBehavior(mob);');
+        vmt.push('        }');
+      }
+      vmt.push('    }');
+      if (vanillaMobs.some(function (vm) { return vm.health !== null; })) {
+        vmt.push('');
+        vmt.push('    private static void mod$applyHealth(LivingEntity living, float health) {');
+        vmt.push('        net.minecraft.world.entity.ai.attributes.AttributeInstance attribute = living.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH);');
+        vmt.push('        if (attribute == null) {');
+        vmt.push('            return;');
+        vmt.push('        }');
+        vmt.push('        attribute.setBaseValue(health);');
+        vmt.push('        String tag = "' + ns + '_health_tweaked";');
+        vmt.push('        if (!living.entityTags().contains(tag)) {');
+        vmt.push('            living.setHealth(health);');
+        vmt.push('            living.addTag(tag);');
+        vmt.push('        } else if (living.getHealth() > health) {');
+        vmt.push('            living.setHealth(health);');
+        vmt.push('        }');
+        vmt.push('    }');
+      }
+      if (hasAnyBehaviorChange) {
+        vmt.push('');
+        vmt.push('    private static void mod$applyBehavior(Mob mob) {');
+        if (needPassiveMixin) {
+          vmt.push('        if (PASSIVE.contains(mob.getType())) {');
+          vmt.push('            if (mob.getTarget() instanceof Player) {');
+          vmt.push('                mob.setTarget(null);');
+          vmt.push('            }');
+          vmt.push('            return;');
+          vmt.push('        }');
+        }
+        if (needMobSelectorMixin) {
+          vmt.push('        boolean hostile = HOSTILE.contains(mob.getType());');
+          if (hasNeutralBehavior) vmt.push('        boolean neutral = NEUTRAL.contains(mob.getType());');
+          else vmt.push('        boolean neutral = false;');
+          vmt.push('        if (!hostile && !neutral) {');
+          vmt.push('            return;');
+          vmt.push('        }');
+          vmt.push('        if (hostile && mob instanceof Enemy) {');
+          vmt.push('            return;');
+          vmt.push('        }');
+          vmt.push('        PathfinderMob pathfinder = mob instanceof PathfinderMob p ? p : null;');
+          vmt.push('        GoalSelector targetSelector = ((MobTargetSelectorAccessor) (Object) mob).mod$getTargetSelector();');
+          vmt.push('        targetSelector.removeAllGoals(goal -> true);');
+          vmt.push('        mob.getGoalSelector().removeAllGoals(goal -> goal instanceof PanicGoal);');
+          vmt.push('        if (pathfinder != null && mob.getGoalSelector().getAvailableGoals().stream().noneMatch(wrapped -> wrapped.getGoal() instanceof MeleeAttackGoal)) {');
+          vmt.push('            mob.getGoalSelector().addGoal(2, new MeleeAttackGoal(pathfinder, 1.0, true));');
+          vmt.push('        }');
+          vmt.push('        if (hostile) {');
+          vmt.push('            targetSelector.addGoal(1, new NearestAttackableTargetGoal<>(mob, Player.class, true));');
+          vmt.push('        }');
+          vmt.push('        mod$ensureAttackDamage(mob);');
+        }
+        vmt.push('    }');
+      }
+      if (hasNeutralBehavior) {
+        vmt.push('');
+        vmt.push('    private static void mod$onAfterDamage(LivingEntity entity, DamageSource source, float damageTaken, boolean blocked) {');
+        vmt.push('        if (blocked || damageTaken <= 0.0F || !(entity instanceof Mob mob) || !NEUTRAL.contains(mob.getType())) {');
+        vmt.push('            return;');
+        vmt.push('        }');
+        vmt.push('        if (source.getEntity() instanceof Player player && !player.isCreative() && !player.isSpectator()) {');
+        vmt.push('            mob.setTarget(player);');
+        vmt.push('        }');
+        vmt.push('    }');
+      }
+      if (needMobSelectorMixin) {
+        vmt.push('');
+        vmt.push('    private static void mod$ensureAttackDamage(Mob mob) {');
+        vmt.push('        if (mob.getAttribute(Attributes.ATTACK_DAMAGE) != null) {');
+        vmt.push('            return;');
+        vmt.push('        }');
+        vmt.push('        AttributeMap attributes = mob.getAttributes();');
+        vmt.push('        AttributeMapAccessor accessor = (AttributeMapAccessor) (Object) attributes;');
+        vmt.push('        AttributeInstance instance = new AttributeInstance(Attributes.ATTACK_DAMAGE, accessor::mod$onAttributeModified);');
+        vmt.push('        instance.setBaseValue(3.0);');
+        vmt.push('        accessor.mod$getAttributes().put(Attributes.ATTACK_DAMAGE, instance);');
+        vmt.push('    }');
+      }
+      vmt.push('');
+      vmt.push('    private VanillaMobTweaks() {');
+      vmt.push('    }');
+      vmt.push('}');
+      add('src/main/java/' + pkgPath + '/VanillaMobTweaks.java', vmt.join('\n') + '\n');
+    }
+
     // ---------------- mixins
     if (hasMixins) {
       var mp = 'src/main/java/' + pkgPath + '/mixin/';
@@ -4904,6 +5607,88 @@
           '    }\n' +
           '}\n');
       }
+      if (needPassiveMixin) {
+        add(mp + 'MobBehaviorMixin.java',
+          'package ' + pkg + '.mixin;\n\n' +
+          'import net.minecraft.server.level.ServerLevel;\n' +
+          'import net.minecraft.world.entity.Entity;\n' +
+          'import net.minecraft.world.entity.LivingEntity;\n' +
+          'import net.minecraft.world.entity.Mob;\n' +
+          'import net.minecraft.world.entity.player.Player;\n' +
+          'import org.spongepowered.asm.mixin.Mixin;\n' +
+          'import org.spongepowered.asm.mixin.injection.At;\n' +
+          'import org.spongepowered.asm.mixin.injection.Inject;\n' +
+          'import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;\n' +
+          'import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;\n' +
+          'import ' + pkg + '.VanillaMobTweaks;\n\n' +
+          '@Mixin(Mob.class)\n' +
+          'public abstract class MobBehaviorMixin {\n' +
+          '    @Inject(method = "setTarget(Lnet/minecraft/world/entity/LivingEntity;)V", at = @At("HEAD"), cancellable = true)\n' +
+          '    private void mod$blockPassiveTarget(LivingEntity target, CallbackInfo ci) {\n' +
+          '        Mob self = (Mob) (Object) this;\n' +
+          '        if (target instanceof Player && VanillaMobTweaks.isPassive(self)) {\n' +
+          '            ci.cancel();\n' +
+          '        }\n' +
+          '    }\n\n' +
+          '    @Inject(method = "canAttack(Lnet/minecraft/world/entity/LivingEntity;)Z", at = @At("HEAD"), cancellable = true)\n' +
+          '    private void mod$blockPassiveCanAttack(LivingEntity target, CallbackInfoReturnable<Boolean> cir) {\n' +
+          '        Mob self = (Mob) (Object) this;\n' +
+          '        if (target instanceof Player && VanillaMobTweaks.isPassive(self)) {\n' +
+          '            cir.setReturnValue(false);\n' +
+          '        }\n' +
+          '    }\n\n' +
+          '    @Inject(method = "doHurtTarget(Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/Entity;)Z", at = @At("HEAD"), cancellable = true)\n' +
+          '    private void mod$blockPassiveAttack(ServerLevel level, Entity target, CallbackInfoReturnable<Boolean> cir) {\n' +
+          '        Mob self = (Mob) (Object) this;\n' +
+          '        if (target instanceof Player && VanillaMobTweaks.isPassive(self)) {\n' +
+          '            cir.setReturnValue(false);\n' +
+          '        }\n' +
+          '    }\n' +
+          '}\n');
+      }
+      if (needMobSelectorMixin) {
+        add(mp + 'MobTargetSelectorAccessor.java',
+          'package ' + pkg + '.mixin;\n\n' +
+          'import net.minecraft.world.entity.Mob;\n' +
+          'import net.minecraft.world.entity.ai.goal.GoalSelector;\n' +
+          'import org.spongepowered.asm.mixin.Mixin;\n' +
+          'import org.spongepowered.asm.mixin.gen.Accessor;\n\n' +
+          '@Mixin(Mob.class)\n' +
+          'public interface MobTargetSelectorAccessor {\n' +
+          '    @Accessor("targetSelector")\n' +
+          '    GoalSelector mod$getTargetSelector();\n' +
+          '}\n');
+        add(mp + 'AttributeMapAccessor.java',
+          'package ' + pkg + '.mixin;\n\n' +
+          'import java.util.Map;\n' +
+          'import net.minecraft.core.Holder;\n' +
+          'import net.minecraft.world.entity.ai.attributes.Attribute;\n' +
+          'import net.minecraft.world.entity.ai.attributes.AttributeInstance;\n' +
+          'import net.minecraft.world.entity.ai.attributes.AttributeMap;\n' +
+          'import org.spongepowered.asm.mixin.Mixin;\n' +
+          'import org.spongepowered.asm.mixin.gen.Accessor;\n' +
+          'import org.spongepowered.asm.mixin.gen.Invoker;\n\n' +
+          '@Mixin(AttributeMap.class)\n' +
+          'public interface AttributeMapAccessor {\n' +
+          '    @Accessor("attributes")\n' +
+          '    Map<Holder<Attribute>, AttributeInstance> mod$getAttributes();\n\n' +
+          '    @Invoker("onAttributeModified")\n' +
+          '    void mod$onAttributeModified(AttributeInstance instance);\n' +
+          '}\n');
+      }
+      Object.keys(usedVariantInvokers).sort().forEach(function (name) {
+        var inv = VANILLA_VARIANT_INVOKERS[name];
+        if (!inv) return;
+        add(mp + name + '.java',
+          'package ' + pkg + '.mixin;\n\n' +
+          'import org.spongepowered.asm.mixin.Mixin;\n' +
+          'import org.spongepowered.asm.mixin.gen.Invoker;\n\n' +
+          '@Mixin(' + inv.target + '.class)\n' +
+          'public interface ' + name + ' {\n' +
+          '    @Invoker("setVariant")\n' +
+          '    void mod$setVariant(' + inv.param + ' variant);\n' +
+          '}\n');
+      });
     }
 
     // ---------------- client files
@@ -5533,6 +6318,9 @@
     SOUND_SETS: SOUND_SETS,
     ALTAR_SOUNDS: ALTAR_SOUNDS,
     ALTAR_PARTICLES: ALTAR_PARTICLES,
+    VANILLA_DIMENSIONS: VANILLA_DIMENSIONS,
+    VANILLA_MOB_VARIANTS: VANILLA_MOB_VARIANTS,
+    VANILLA_BEHAVIORS: VANILLA_BEHAVIORS,
     modClassName: modClassName,
     validateConfig: validateConfig,
     generateProject: generateProject,

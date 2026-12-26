@@ -1,4 +1,4 @@
-// Builds the static site: index.html (inlines base CSS + pixel theme, generator, vanilla metadata, recipe data, app)
+// Builds the static site: index.html (inlines base CSS + pixel theme, generator, vanilla metadata, recipe data, vanilla-extra data, app)
 // plus a content-hashed atlas file under assets/ that the page loads asynchronously after first paint.
 // Optional CLI arg: output path relative to the project root, e.g. `node site-dev/build.mjs index.html`.
 import crypto from 'node:crypto';
@@ -20,6 +20,7 @@ const atlasHash = crypto.createHash('sha256').update(atlasBytes).digest('hex').s
 const atlasFileName = 'vanilla-atlas.' + atlasHash + '.webp';
 const atlasRel = 'assets/' + atlasFileName;
 const vanillaRecipes = fs.readFileSync(path.join(__dirname, 'vanilla-recipes.js'), 'utf8');
+const vanillaExtra = fs.readFileSync(path.join(__dirname, 'vanilla-extra.js'), 'utf8');
 const app = fs.readFileSync(path.join(__dirname, 'app.js'), 'utf8');
 const wrapper = {
   gradlew: fs.readFileSync(path.join(WRAP, 'gradlew'), 'utf8'),
@@ -43,7 +44,7 @@ const html = `<!DOCTYPE html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minecraft Mod Creator · Fabric 26.4 模组工程生成器</title>
-<meta name="description" content="纯前端 Minecraft Java 26.4 + Fabric 模组工程生成器：可视化配置物品、方块、配方、自定义合成台、中立生物、生物召唤仪式、容器、红石、作物、多方块祭坛、Mixin 与模型，一键导出含 Gradle Wrapper 的完整模组工程 ZIP。">
+<meta name="description" content="纯前端 Minecraft Java 26.4 + Fabric 模组工程生成器：可视化配置物品、方块、配方、自定义合成台、生物、仪式、容器、红石、作物、祭坛、Mixin、原版生物 / 配方 / 战利品箱改造与方块自然生成，一键导出含 Gradle Wrapper 的完整模组工程 ZIP。">
 <meta name="theme-color" content="#241d16">
 <link rel="icon" href="${FAVICON}">
 <style>
@@ -66,6 +67,9 @@ ${safeInline(vanilla)}
 </script>
 <script>
 ${safeInline(vanillaRecipes)}
+</script>
+<script>
+${safeInline(vanillaExtra)}
 </script>
 <script>
 ${safeInline(app)}
