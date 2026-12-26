@@ -71,7 +71,7 @@ function fullConfig() {
       { id: 'ruby_boar', name: 'Ruby Boar', model: 'humanoid', behavior: 'neutral', texture: png(), health: 20, damage: 3, speed: 0.26, followRange: 16, drops: [{ item: 'modgen:ruby', min: 1, max: 2, probability: 0.75 }], xp: 4, spawnEgg: true, naturalSpawn: { enabled: true, weight: 6, minGroup: 1, maxGroup: 2 }, aggro: { onHurt: true, onNearbyHurt: true, nearbyRadius: 12, equipmentTrigger: true, equipmentSlot: 'head', equipmentItem: 'minecraft:iron_helmet' } },
       { id: 'ruby_cube_guard', name: 'Ruby Cube Guard', model: 'cube', behavior: 'neutral', texture: png(), health: 14, damage: 2, speed: 0.24, size: 2, drops: [], xp: 3, spawnEgg: true, naturalSpawn: { enabled: false, weight: 5, minGroup: 1, maxGroup: 1 }, aggro: { onHurt: true, onNearbyHurt: false, nearbyRadius: 8, equipmentTrigger: true, equipmentSlot: 'mainhand', equipmentItem: '' } },
     ],
-    container: { id: 'ruby_chest', name: 'Ruby Chest', texture: png(), faceTextures: { front: png(), top: png() }, hardness: 2.5, resistance: 2.5, sound: 'wood' },
+    container: { id: 'ruby_chest', name: 'Ruby Chest', texture: png(), faceTextures: { front: png(), top: png() }, rows: 8, hardness: 2.5, resistance: 2.5, sound: 'wood' },
     redstone: { id: 'ruby_lamp', name: 'Ruby Lamp', texture: png(), faceTextures: { front: png() }, texturePowered: png(), faceTexturesPowered: { back: png(), top: png() }, hardness: 3, resistance: 3, sound: 'metal' },
     crop: { id: 'ruby_crop', name: 'Ruby Crop', seedsId: 'ruby_seeds', seedsName: 'Ruby Seeds', seedsTexture: png(), textures: [png(), png(), png(), png()], product: 'modgen:ruby', hardness: 0, sound: 'crop' },
     altar: { id: 'ruby_altar', name: 'Ruby Altar', texture: png(), faceTextures: { front: png(), top: png() }, hardness: 3.5, resistance: 3.5, sound: 'stone', requiredBlock: 'minecraft:gold_block', effect: 'regeneration', duration: 10, amplifier: 1, particle: 'happy_villager', activationSound: 'amethyst_chime' },
@@ -185,7 +185,7 @@ function subsetConfig(kind) {
     ];
   } else if (kind === 'container') {
     base.blocks = [{ id: 'test_cube', name: 'Test Cube', shape: 'cube_all', texture: png() }];
-    base.container = { id: 'test_box', name: 'Test Box', texture: png() };
+    base.container = { id: 'test_box', name: 'Test Box', texture: png(), rows: 12 };
   } else if (kind === 'mob') {
     base.mobs = [
       { id: 'test_mob', name: 'Test Mob', model: 'humanoid', behavior: 'hostile', texture: png(), burnsInSunlight: true, spawnEgg: false, drops: [{ item: 'minecraft:bone', min: 1, max: 2, probability: 0.5 }], naturalSpawn: { enabled: false } },

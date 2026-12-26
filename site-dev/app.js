@@ -1452,6 +1452,7 @@
       container: S.container ? {
         id: String(S.container.id || '').trim(), name: S.container.name || '', texture: S.container.texture ? S.container.texture.bytes : null,
         faceTextures: uploadBytesMap(S.container.faceTextures),
+        rows: S.container.rows === '' || S.container.rows === null || S.container.rows === undefined ? 3 : Number(S.container.rows),
         hardness: numOr(S.container.hardness, 2.5), resistance: numOr(S.container.resistance, 2.5), sound: S.container.sound
       } : null,
       redstone: S.redstone ? {
@@ -2734,7 +2735,7 @@
 
   // ---------------------------------------------------------------- special blocks
   function newContainer() {
-    return { id: nextId('storage_box'), name: '储物箱方块', texture: null, faceTextures: {}, hardness: 2.5, resistance: 2.5, sound: 'wood' };
+    return { id: nextId('storage_box'), name: '储物箱方块', texture: null, faceTextures: {}, rows: 3, hardness: 2.5, resistance: 2.5, sound: 'wood' };
   }
   function newRedstone() {
     return { id: nextId('redstone_lamp'), name: '红石机关方块', texture: null, faceTextures: {}, texturePowered: null, faceTexturesPowered: {}, hardness: 3, resistance: 3, sound: 'metal' };
@@ -2845,10 +2846,44 @@
     // container
     var cBody;
     if (!S.container) {
-      cBody = h('div', {}, h('div', { class: 'note', text: '9 格简单储物方块：右键打开容器界面，支持存入/取出物品与快捷移动；使用原版发射器样式界面背景（176×166）。' }),
+      cBody = h('div', {}, h('div', { class: 'note', text: '可调容量的箱子类储物方块：右键打开储物界面，支持存入/取出物品与快捷移动；单个方块容量 1-12 行（每行 9 格，最多 108 格 = 2 个大箱子），相邻同类容器自动连接并合并容量；界面背景随行数自动适配，超过 6 行时固定 6 行视口并支持上下滚动。' }),
         h('button', { class: 'btn primary small', type: 'button', text: '启用储物容器方块', onclick: function () { S.container = newContainer(); openCards['sp_container'] = true; renderSpecial(); refreshStructure(); } }));
     } else {
       var c = S.container;
+      if (c.rows === undefined || c.rows === null || c.rows === '') c.rows = 3;
+      var containerPreviewBox = h('div', { class: 'gui-preview-box' });
+      var containerPreviewInfo = h('div', { class: 'hint' });
+      var containerPreviewRow = h('div', { class: 'gui-preview-row' }, containerPreviewBox, containerPreviewInfo);
+      var containerNoteEl = h('div', { class: 'note' });
+      var containerPreviewUrl = null;
+      function containerRowsForUi() {
+        var n = c.rows === undefined || c.rows === null || c.rows === '' ? 3 : Number(c.rows);
+        return isFinite(n) ? Math.max(1, Math.min(12, Math.round(n))) : 3;
+      }
+      function refreshContainerUi() {
+        if (containerPreviewUrl) { URL.revokeObjectURL(containerPreviewUrl); containerPreviewUrl = null; }
+        containerPreviewBox.replaceChildren();
+        var rows = containerRowsForUi();
+        var viewport = Math.min(6, rows);
+        var scrollable = rows > 6;
+        var bytes = Gen.buildStorageGuiPng(viewport, scrollable);
+        var w = scrollable ? 184 : 176;
+        var hgt = 112 + viewport * 18;
+        containerPreviewUrl = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+        var img = h('img', { src: containerPreviewUrl, alt: '储物容器界面背景预览' });
+        img.style.width = w + 'px';
+        img.style.height = hgt + 'px';
+        containerPreviewBox.appendChild(img);
+        var totalSlots = rows * 9;
+        containerPreviewInfo.textContent = scrollable
+          ? '容量 ' + rows + ' 行 / ' + totalSlots + ' 格：固定 6 行视口（' + w + '×' + hgt + ' 背景 + 右侧滚动条），在界面内滚轮或拖动滚动条上下滚动。'
+          : '容量 ' + rows + ' 行 / ' + totalSlots + ' 格：背景自动适配为 ' + w + '×' + hgt + '（' + rows + ' 行物品槽 + 玩家背包）。';
+        var raw = c.rows === undefined || c.rows === null || c.rows === '' ? 3 : Number(c.rows);
+        var rawOk = isFinite(raw) && Math.floor(raw) === raw && raw >= 1 && raw <= 12;
+        containerNoteEl.innerHTML = '容量 <b>' + rows + ' 行 / ' + totalSlots + ' 格</b>（每行 9 格）；单个方块上限 12 行（108 格 = 2 个大箱子）。' +
+          (rawOk ? '' : ' 当前输入无效，校验会提示修正。') +
+          '相邻同类容器方块（任意方向）自动连接并合并容量：合并总行数 = 各连接方块行数之和；合并后小于 6 行同样自动适配背景，大于 6 行固定 6 行视口并上下滚动。破坏方块时该方块内物品会掉落到地面；连接结构变化会关闭已打开的界面，重新打开后按新容量显示。容器 ID：<b>' + ns + ':' + c.id + '</b>';
+      }
       cBody = h('div', {},
         h('div', { class: 'grid3' },
           textField('方块 ID', c, 'id', { placeholder: 'ruby_chest', hint: '方块、方块实体与界面标题共用' }),
@@ -2860,13 +2895,16 @@
             onBaseChange: function (u) { c.texture = u; renderSpecial(); refreshStructure(); },
             onFaceChange: function () { refreshStructure(); }
           })),
-        h('div', { class: 'grid2', style: 'margin-top:12px;max-width:420px' },
+        h('div', { class: 'grid3', style: 'margin-top:12px;max-width:620px' },
+          numField('储存容量（行，1-12）', c, 'rows', { min: 1, max: 12, step: 1, tip: '每行 9 格；1–12 行（9–108 格）。6 行 = 54 格（大箱子），12 行 = 108 格（单个方块上限 = 2 个大箱子）。容量小于 6 行时背景自动适配高度；大于 6 行时固定 6 行视口并出现滚动条，可上下滚动。', onInput: refreshContainerUi }),
           numField('硬度', c, 'hardness', { min: 0, step: '0.5' }),
           numField('抗爆性', c, 'resistance', { min: 0, step: '0.5' })),
-        h('div', { class: 'note', html: '右键打开 9 格储物界面（3×3 物品槽 + 玩家背包），使用原版发射器样式界面背景，支持快捷移动；破坏方块时内容物会掉落到地面。容器 ID：<b>' + ns + ':' + c.id + '</b>' }));
+        containerPreviewRow,
+        containerNoteEl);
+      refreshContainerUi();
     }
     specialListEl.appendChild(card('sp_container', {
-      iconUpload: S.container && S.container.texture, glyph: '箱', title: '储物容器方块', sub: '9 格简易容器 · 右键打开 GUI',
+      iconUpload: S.container && S.container.texture, glyph: '箱', title: '储物容器方块', sub: '可调容量 1-12 行 · 相邻合并 · 滚动界面',
       tags: [S.container ? ['已启用', 'green'] : ['未启用', '']],
       actions: [iconButton(S.container ? '停用' : '启用', '切换储物容器', function () {
         if (S.container) { S.container = null; } else { S.container = newContainer(); }
@@ -3998,7 +4036,11 @@
     S.recipes = (restoreUploads(data.recipes) || []).map(function (x) { x._key = nk(); return x; });
     S.mobs = (restoreUploads(data.mobs) || []).map(function (x) { x._key = nk(); return x; });
     S.container = restoreUploads(data.container) || null;
-    if (S.container) { delete S.container.guiTexture; normalizeFaceTextures(S.container, 'faceTextures'); }
+    if (S.container) {
+      delete S.container.guiTexture;
+      normalizeFaceTextures(S.container, 'faceTextures');
+      if (S.container.rows === undefined || S.container.rows === null || S.container.rows === '') S.container.rows = 3;
+    }
     S.redstone = restoreUploads(data.redstone) || null;
     if (S.redstone) {
       normalizeFaceTextures(S.redstone, 'faceTextures');
@@ -5377,7 +5419,7 @@
         { _key: nk(), id: 'ruby_slime', name: '红宝石史莱姆', model: 'cube', behavior: 'hostile', texture: tCube, health: 16, damage: 3, speed: 0.3, followRange: 16, burnsInSunlight: false, size: 2, drops: [{ item: 'rubymod:ruby', min: 1, max: 1, probability: 1 }], xp: 5, spawnEgg: true, naturalSpawn: { enabled: true, weight: 10, minGroup: 1, maxGroup: 2 } },
         { _key: nk(), id: 'ruby_guard', name: '红宝石守卫', model: 'humanoid', behavior: 'neutral', texture: tZombie, health: 30, damage: 5, speed: 0.26, followRange: 24, burnsInSunlight: false, size: 2, drops: [{ item: 'rubymod:ruby', min: 1, max: 2, probability: 0.75 }], xp: 6, spawnEgg: true, naturalSpawn: { enabled: true, weight: 8, minGroup: 1, maxGroup: 2 }, aggro: { onHurt: true, onNearbyHurt: true, nearbyRadius: 8, equipmentTrigger: true, equipmentSlot: 'head', equipmentItem: 'minecraft:iron_helmet' } }
       ];
-      S.container = { id: 'ruby_chest', name: '红宝石储物箱', texture: tChest, hardness: 2.5, resistance: 2.5, sound: 'wood' };
+      S.container = { id: 'ruby_chest', name: '红宝石储物箱', texture: tChest, hardness: 2.5, resistance: 2.5, sound: 'wood', rows: 8 };
       S.redstone = { id: 'ruby_lamp', name: '红宝石灯', texture: tLampOff, texturePowered: tLampOn, hardness: 3, resistance: 3, sound: 'metal' };
       S.crop = { id: 'ruby_crop', name: '红宝石作物', seedsId: 'ruby_seeds', seedsName: '红宝石种子', seedsTexture: tSeeds, textures: [tCrop0, tCrop1, tCrop2, tCrop3], product: 'rubymod:ruby', hardness: 0, sound: 'crop' };
       S.altar = { id: 'ruby_altar', name: '红宝石祭坛', texture: tAltar, requiredBlock: 'minecraft:gold_block', effect: 'regeneration', duration: 10, amplifier: 0, particle: 'happy_villager', activationSound: 'amethyst_chime', hardness: 3.5, resistance: 3.5, sound: 'stone' };

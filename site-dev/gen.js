@@ -691,6 +691,10 @@
       if (!container.name) errors.push('容器方块缺少显示名称');
       if (!hasBytes(container.texture)) errors.push('容器方块需要上传方块材质 PNG');
       validateFaceTextures(errors, container.faceTextures, '容器方块');
+      var containerRowsValue = container.rows === undefined || container.rows === null || container.rows === '' ? 3 : Number(container.rows);
+      if (!isFinite(containerRowsValue) || Math.floor(containerRowsValue) !== containerRowsValue || containerRowsValue < 1 || containerRowsValue > 12) {
+        errors.push('容器方块储存行数需为 1-12 的整数（每行 9 格，12 行 = 108 格 = 2 个大箱子上限）: ' + container.rows);
+      }
     }
     if (redstone) {
       claimBlockId(redstone.id, '红石方块');
@@ -1001,6 +1005,76 @@
         var hw = Math.max(1, headW - Math.ceil(Math.abs(dy) * headW / (half + 1)));
         rect(baseX, cy + dy, hw, 1, 5);
       }
+    }
+    return encodeIndexedPng(W, H, CRAFTER_GUI_PALETTE, pix);
+  }
+
+  // ---------------------------------------------------------------- storage container GUI background generator
+  var STORAGE_MIN_ROWS = 1;
+  var STORAGE_MAX_ROWS = 12;
+  var STORAGE_VISIBLE_ROWS = 6;
+  var STORAGE_GRID_X = 8;
+  var STORAGE_GRID_Y = 17;
+  var STORAGE_GUI_BASE_H = 112;
+  var STORAGE_GUI_NORMAL_W = 176;
+  var STORAGE_GUI_SCROLL_W = 184;
+  var STORAGE_SCROLLBAR_X = 174;
+  var STORAGE_SCROLLBAR_Y = 17;
+  var STORAGE_SCROLLBAR_W = 6;
+  var STORAGE_SCROLLBAR_H = 108;
+  function containerRows(c) {
+    var n = c && c.rows !== undefined && c.rows !== null && c.rows !== '' ? Number(c.rows) : 3;
+    return clamp(isFinite(n) ? Math.round(n) : 3, STORAGE_MIN_ROWS, STORAGE_MAX_ROWS);
+  }
+  function buildStorageGuiPng(rows, scrollable) {
+    rows = clamp(Math.round(Number(rows) || 3), 1, STORAGE_VISIBLE_ROWS);
+    var W = scrollable ? STORAGE_GUI_SCROLL_W : STORAGE_GUI_NORMAL_W;
+    var H = STORAGE_GUI_BASE_H + rows * 18;
+    var pix = new Uint8Array(W * H);
+    function set(x, y, c) {
+      if (x >= 0 && x < W && y >= 0 && y < H) pix[y * W + x] = c;
+    }
+    function rect(x, y, w, h, c) {
+      if (w <= 0 || h <= 0) return;
+      for (var yy = Math.max(0, y); yy < Math.min(H, y + h); yy++) {
+        for (var xx = Math.max(0, x); xx < Math.min(W, x + w); xx++) pix[yy * W + xx] = c;
+      }
+    }
+    // panel (same vanilla bevel style as the crafter GUI, generalized width / height)
+    rect(2, 0, W - 5, 1, 1);
+    set(1, 1, 1); rect(2, 1, W - 5, 1, 2); set(W - 3, 1, 1);
+    set(0, 2, 1); rect(1, 2, W - 4, 1, 2); set(W - 3, 2, 3); set(W - 2, 2, 1);
+    set(0, 3, 1); rect(1, 3, 3, 1, 2); rect(4, 3, W - 7, 1, 3); rect(W - 3, 3, 2, 1, 4); set(W - 1, 3, 1);
+    rect(0, 4, 1, H - 8, 1); rect(1, 4, 2, H - 8, 2); rect(3, 4, W - 6, H - 8, 3); rect(W - 3, 4, 2, H - 8, 4); rect(W - 1, 4, 1, H - 8, 1);
+    set(0, H - 4, 1); rect(1, H - 4, 2, 1, 2); rect(3, H - 4, W - 7, 1, 3); rect(W - 4, H - 4, 3, 1, 4); set(W - 1, H - 4, 1);
+    set(1, H - 3, 1); set(2, H - 3, 3); rect(3, H - 3, W - 4, 1, 4); set(W - 1, H - 3, 1);
+    set(2, H - 2, 1); rect(3, H - 2, W - 5, 1, 4); set(W - 2, H - 2, 1);
+    rect(3, H - 1, W - 5, 1, 1);
+    function slot(x, y) {
+      var fx = x - 1, fy = y - 1;
+      rect(fx, fy, 18, 18, 5);
+      rect(fx, fy, 17, 1, 6);
+      rect(fx, fy, 1, 17, 6);
+      rect(x + 16, y, 1, 17, 2);
+      rect(x, y + 16, 17, 1, 2);
+    }
+    // storage slots (9 columns, 1-6 visible rows)
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < 9; c++) slot(STORAGE_GRID_X + c * 18, STORAGE_GRID_Y + r * 18);
+    }
+    // player inventory (3x9 + hotbar)
+    var invY = 30 + rows * 18;
+    for (var ir = 0; ir < 3; ir++) {
+      for (var ic = 0; ic < 9; ic++) slot(8 + ic * 18, invY + ir * 18);
+    }
+    for (var hc = 0; hc < 9; hc++) slot(8 + hc * 18, invY + 58);
+    if (scrollable) {
+      var sx = STORAGE_SCROLLBAR_X, sy = STORAGE_SCROLLBAR_Y, sh = STORAGE_SCROLLBAR_H;
+      rect(sx, sy, STORAGE_SCROLLBAR_W, sh, 5);
+      rect(sx, sy, STORAGE_SCROLLBAR_W - 1, 1, 6);
+      rect(sx, sy, 1, sh - 1, 6);
+      rect(sx + STORAGE_SCROLLBAR_W - 1, sy + 1, 1, sh - 1, 2);
+      rect(sx + 1, sy + sh - 1, STORAGE_SCROLLBAR_W - 1, 1, 2);
     }
     return encodeIndexedPng(W, H, CRAFTER_GUI_PALETTE, pix);
   }
@@ -1809,6 +1883,10 @@
       var cprops = propsExpr(container.id, { hardness: container.hardness === undefined ? 2.5 : Number(container.hardness), resistance: container.resistance === undefined ? 2.5 : Number(container.resistance), sound: container.sound || 'wood', light: 0, requiresTool: false, extra: [] });
       blockBody.push('        ' + cfid + ' = Registry.register(BuiltInRegistries.BLOCK, blockKey("' + container.id + '"), new StorageBlock(' + cprops + '));');
       blockBody.push('        ' + cfid + '_ITEM = registerBlockItem("' + container.id + '", ' + cfid + ');');
+      for (var cr = 1; cr <= STORAGE_VISIBLE_ROWS; cr++) {
+        addBytes('src/main/resources/assets/' + ns + '/textures/gui/container/' + container.id + '_' + cr + '.png', buildStorageGuiPng(cr, false));
+      }
+      addBytes('src/main/resources/assets/' + ns + '/textures/gui/container/' + container.id + '_scroll.png', buildStorageGuiPng(STORAGE_VISIBLE_ROWS, true));
     }
 
     // ---------------- redstone block
@@ -2537,144 +2615,391 @@
         '    }\n' +
         '}\n');
 
-      add('src/main/java/' + pkgPath + '/StorageBlockEntity.java',
-        'package ' + pkg + ';\n\n' +
-        'import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;\n' +
-        'import net.minecraft.core.BlockPos;\n' +
-        'import net.minecraft.network.chat.Component;\n' +
-        'import net.minecraft.server.level.ServerPlayer;\n' +
-        'import net.minecraft.util.Unit;\n' +
-        'import net.minecraft.world.Container;\n' +
-        'import net.minecraft.world.SimpleContainer;\n' +
-        'import net.minecraft.world.entity.player.Inventory;\n' +
-        'import net.minecraft.world.entity.player.Player;\n' +
-        'import net.minecraft.world.inventory.AbstractContainerMenu;\n' +
-        'import net.minecraft.world.inventory.ContainerLevelAccess;\n' +
-        'import net.minecraft.world.item.ItemStack;\n' +
-        'import net.minecraft.world.level.block.entity.BlockEntity;\n' +
-        'import net.minecraft.world.level.block.state.BlockState;\n' +
-        'import net.minecraft.world.level.storage.ValueInput;\n' +
-        'import net.minecraft.world.level.storage.ValueOutput;\n\n' +
-        'public class StorageBlockEntity extends BlockEntity implements Container, ExtendedMenuProvider<Unit> {\n' +
-        '    private final SimpleContainer items = new SimpleContainer(9);\n\n' +
-        '    public StorageBlockEntity(BlockPos pos, BlockState state) {\n' +
-        '        super(ModBlockEntities.STORAGE, pos, state);\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    protected void loadAdditional(ValueInput input) {\n' +
-        '        super.loadAdditional(input);\n' +
-        '        this.items.fromItemList(input.listOrEmpty("Items", ItemStack.CODEC));\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    protected void saveAdditional(ValueOutput output) {\n' +
-        '        super.saveAdditional(output);\n' +
-        '        this.items.storeAsItemList(output.list("Items", ItemStack.CODEC));\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public int getContainerSize() {\n' +
-        '        return this.items.getContainerSize();\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public boolean isEmpty() {\n' +
-        '        return this.items.isEmpty();\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public ItemStack getItem(int slot) {\n' +
-        '        return this.items.getItem(slot);\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public ItemStack removeItem(int slot, int amount) {\n' +
-        '        return this.items.removeItem(slot, amount);\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public ItemStack removeItemNoUpdate(int slot) {\n' +
-        '        return this.items.removeItemNoUpdate(slot);\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public void setItem(int slot, ItemStack stack) {\n' +
-        '        this.items.setItem(slot, stack);\n' +
-        '        this.setChanged();\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public boolean stillValid(Player player) {\n' +
-        '        return Container.stillValidBlockEntity(this, player);\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public void clearContent() {\n' +
-        '        this.items.clearContent();\n' +
-        '        this.setChanged();\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public Component getDisplayName() {\n' +
-        '        return Component.translatable("container.' + ns + '.' + container.id + '");\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player player) {\n' +
-        '        return new StorageMenu(syncId, inventory, this, ContainerLevelAccess.create(this.level, this.getBlockPos()));\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public Unit getScreenOpeningData(ServerPlayer player) {\n' +
-        '        return Unit.INSTANCE;\n' +
-        '    }\n' +
-        '}\n');
+      var storageRows = containerRows(container);
+      var storageEntityJava = [
+        'package ' + pkg + ';',
+        '',
+        'import java.util.ArrayDeque;',
+        'import java.util.ArrayList;',
+        'import java.util.Comparator;',
+        'import java.util.HashSet;',
+        'import java.util.List;',
+        'import java.util.Set;',
+        'import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;',
+        'import net.minecraft.core.BlockPos;',
+        'import net.minecraft.core.Direction;',
+        'import net.minecraft.network.chat.Component;',
+        'import net.minecraft.server.level.ServerPlayer;',
+        'import net.minecraft.world.Container;',
+        'import net.minecraft.world.SimpleContainer;',
+        'import net.minecraft.world.entity.player.Inventory;',
+        'import net.minecraft.world.entity.player.Player;',
+        'import net.minecraft.world.inventory.AbstractContainerMenu;',
+        'import net.minecraft.world.inventory.ContainerLevelAccess;',
+        'import net.minecraft.world.item.ItemStack;',
+        'import net.minecraft.world.level.Level;',
+        'import net.minecraft.world.level.block.Block;',
+        'import net.minecraft.world.level.block.entity.BlockEntity;',
+        'import net.minecraft.world.level.block.state.BlockState;',
+        'import net.minecraft.world.level.storage.ValueInput;',
+        'import net.minecraft.world.level.storage.ValueOutput;',
+        '',
+        'public class StorageBlockEntity extends BlockEntity implements Container, ExtendedMenuProvider<Integer> {',
+        '    public static final int ROWS = ' + storageRows + ';',
+        '    public static final int CAPACITY = ROWS * 9;',
+        '    private final SimpleContainer items = new SimpleContainer(CAPACITY);',
+        '',
+        '    public StorageBlockEntity(BlockPos pos, BlockState state) {',
+        '        super(ModBlockEntities.STORAGE, pos, state);',
+        '    }',
+        '',
+        '    @Override',
+        '    protected void loadAdditional(ValueInput input) {',
+        '        super.loadAdditional(input);',
+        '        this.items.fromItemList(input.listOrEmpty("Items", ItemStack.CODEC));',
+        '    }',
+        '',
+        '    @Override',
+        '    protected void saveAdditional(ValueOutput output) {',
+        '        super.saveAdditional(output);',
+        '        this.items.storeAsItemList(output.list("Items", ItemStack.CODEC));',
+        '    }',
+        '',
+        '    @Override',
+        '    public int getContainerSize() {',
+        '        return this.items.getContainerSize();',
+        '    }',
+        '',
+        '    @Override',
+        '    public boolean isEmpty() {',
+        '        return this.items.isEmpty();',
+        '    }',
+        '',
+        '    @Override',
+        '    public ItemStack getItem(int slot) {',
+        '        return this.items.getItem(slot);',
+        '    }',
+        '',
+        '    @Override',
+        '    public ItemStack removeItem(int slot, int amount) {',
+        '        return this.items.removeItem(slot, amount);',
+        '    }',
+        '',
+        '    @Override',
+        '    public ItemStack removeItemNoUpdate(int slot) {',
+        '        return this.items.removeItemNoUpdate(slot);',
+        '    }',
+        '',
+        '    @Override',
+        '    public void setItem(int slot, ItemStack stack) {',
+        '        this.items.setItem(slot, stack);',
+        '        this.setChanged();',
+        '    }',
+        '',
+        '    @Override',
+        '    public boolean stillValid(Player player) {',
+        '        return Container.stillValidBlockEntity(this, player);',
+        '    }',
+        '',
+        '    @Override',
+        '    public void clearContent() {',
+        '        this.items.clearContent();',
+        '        this.setChanged();',
+        '    }',
+        '',
+        '    @Override',
+        '    public Component getDisplayName() {',
+        '        return Component.translatable("container.' + ns + '.' + container.id + '");',
+        '    }',
+        '',
+        '    @Override',
+        '    public AbstractContainerMenu createMenu(int syncId, Inventory inventory, Player player) {',
+        '        Level level = this.getLevel();',
+        '        List<StorageBlockEntity> members = level == null ? List.of(this) : findConnected(level, this.getBlockPos());',
+        '        if (members.isEmpty()) {',
+        '            members = List.of(this);',
+        '        }',
+        '        Container combined = new CompositeContainer(members, this.getBlockPos());',
+        '        return new StorageMenu(syncId, inventory, combined, ContainerLevelAccess.create(this.level, this.getBlockPos()), members.size() * ROWS);',
+        '    }',
+        '',
+        '    @Override',
+        '    public Integer getScreenOpeningData(ServerPlayer player) {',
+        '        Level level = this.getLevel();',
+        '        int count = level == null ? 1 : Math.max(1, findConnected(level, this.getBlockPos()).size());',
+        '        return count * ROWS;',
+        '    }',
+        '',
+        '    public static List<StorageBlockEntity> findConnected(Level level, BlockPos origin) {',
+        '        List<StorageBlockEntity> found = new ArrayList<>();',
+        '        Block target = level.getBlockState(origin).getBlock();',
+        '        if (!(target instanceof StorageBlock)) {',
+        '            return found;',
+        '        }',
+        '        Set<BlockPos> visited = new HashSet<>();',
+        '        ArrayDeque<BlockPos> queue = new ArrayDeque<>();',
+        '        visited.add(origin);',
+        '        queue.add(origin);',
+        '        while (!queue.isEmpty()) {',
+        '            BlockPos current = queue.poll();',
+        '            BlockEntity blockEntity = level.getBlockEntity(current);',
+        '            if (blockEntity instanceof StorageBlockEntity storage) {',
+        '                found.add(storage);',
+        '            }',
+        '            for (Direction direction : Direction.values()) {',
+        '                BlockPos next = current.relative(direction);',
+        '                if (!visited.add(next)) {',
+        '                    continue;',
+        '                }',
+        '                if (level.getBlockState(next).getBlock() == target && level.getBlockEntity(next) instanceof StorageBlockEntity) {',
+        '                    queue.add(next);',
+        '                }',
+        '            }',
+        '        }',
+        '        found.sort(Comparator.comparingInt((StorageBlockEntity storage) -> storage.getBlockPos().getX())',
+        '            .thenComparingInt(storage -> storage.getBlockPos().getY())',
+        '            .thenComparingInt(storage -> storage.getBlockPos().getZ()));',
+        '        return found;',
+        '    }',
+        '',
+        '    public static final class CompositeContainer implements Container {',
+        '        private final List<StorageBlockEntity> members;',
+        '        private final BlockPos origin;',
+        '        private final int size;',
+        '',
+        '        public CompositeContainer(List<StorageBlockEntity> members, BlockPos origin) {',
+        '            this.members = List.copyOf(members);',
+        '            this.origin = origin;',
+        '            int total = 0;',
+        '            for (StorageBlockEntity member : this.members) {',
+        '                total += member.getContainerSize();',
+        '            }',
+        '            this.size = total;',
+        '        }',
+        '',
+        '        private record Location(StorageBlockEntity member, int slot) {',
+        '        }',
+        '',
+        '        private Location locate(int slot) {',
+        '            if (slot < 0) {',
+        '                throw new IndexOutOfBoundsException("Slot " + slot);',
+        '            }',
+        '            int index = slot;',
+        '            for (StorageBlockEntity member : this.members) {',
+        '                int memberSize = member.getContainerSize();',
+        '                if (index < memberSize) {',
+        '                    return new Location(member, index);',
+        '                }',
+        '                index -= memberSize;',
+        '            }',
+        '            throw new IndexOutOfBoundsException("Slot " + slot);',
+        '        }',
+        '',
+        '        @Override',
+        '        public int getContainerSize() {',
+        '            return this.size;',
+        '        }',
+        '',
+        '        @Override',
+        '        public boolean isEmpty() {',
+        '            for (StorageBlockEntity member : this.members) {',
+        '                if (!member.isEmpty()) {',
+        '                    return false;',
+        '                }',
+        '            }',
+        '            return true;',
+        '        }',
+        '',
+        '        @Override',
+        '        public ItemStack getItem(int slot) {',
+        '            Location location = this.locate(slot);',
+        '            return location.member().getItem(location.slot());',
+        '        }',
+        '',
+        '        @Override',
+        '        public ItemStack removeItem(int slot, int amount) {',
+        '            Location location = this.locate(slot);',
+        '            return location.member().removeItem(location.slot(), amount);',
+        '        }',
+        '',
+        '        @Override',
+        '        public ItemStack removeItemNoUpdate(int slot) {',
+        '            Location location = this.locate(slot);',
+        '            return location.member().removeItemNoUpdate(location.slot());',
+        '        }',
+        '',
+        '        @Override',
+        '        public void setItem(int slot, ItemStack stack) {',
+        '            Location location = this.locate(slot);',
+        '            location.member().setItem(location.slot(), stack);',
+        '        }',
+        '',
+        '        @Override',
+        '        public void setChanged() {',
+        '            for (StorageBlockEntity member : this.members) {',
+        '                member.setChanged();',
+        '            }',
+        '        }',
+        '',
+        '        @Override',
+        '        public boolean stillValid(Player player) {',
+        '            if (this.members.isEmpty()) {',
+        '                return false;',
+        '            }',
+        '            Level level = this.members.get(0).getLevel();',
+        '            if (level == null) {',
+        '                return false;',
+        '            }',
+        '            for (StorageBlockEntity member : this.members) {',
+        '                if (member.isRemoved() || level.getBlockEntity(member.getBlockPos()) != member) {',
+        '                    return false;',
+        '                }',
+        '            }',
+        '            List<StorageBlockEntity> current = findConnected(level, this.origin);',
+        '            if (current.size() != this.members.size()) {',
+        '                return false;',
+        '            }',
+        '            for (int i = 0; i < current.size(); i++) {',
+        '                if (!current.get(i).getBlockPos().equals(this.members.get(i).getBlockPos())) {',
+        '                    return false;',
+        '                }',
+        '            }',
+        '            return true;',
+        '        }',
+        '',
+        '        @Override',
+        '        public void clearContent() {',
+        '            for (StorageBlockEntity member : this.members) {',
+        '                member.clearContent();',
+        '            }',
+        '        }',
+        '    }',
+        '}',
+        ''
+      ].join('\n');
+      add('src/main/java/' + pkgPath + '/StorageBlockEntity.java', storageEntityJava);
 
-      add('src/main/java/' + pkgPath + '/StorageMenu.java',
-        'package ' + pkg + ';\n\n' +
-        'import net.minecraft.world.Container;\n' +
-        'import net.minecraft.world.SimpleContainer;\n' +
-        'import net.minecraft.world.entity.player.Inventory;\n' +
-        'import net.minecraft.world.entity.player.Player;\n' +
-        'import net.minecraft.world.inventory.AbstractContainerMenu;\n' +
-        'import net.minecraft.world.inventory.ContainerLevelAccess;\n' +
-        'import net.minecraft.world.inventory.Slot;\n' +
-        'import net.minecraft.world.item.ItemStack;\n\n' +
-        'public class StorageMenu extends AbstractContainerMenu {\n' +
-        '    private final Container container;\n' +
-        '    private final ContainerLevelAccess access;\n\n' +
-        '    public StorageMenu(int syncId, Inventory inventory) {\n' +
-        '        this(syncId, inventory, new SimpleContainer(9), ContainerLevelAccess.NULL);\n' +
-        '    }\n\n' +
-        '    public StorageMenu(int syncId, Inventory inventory, Container container, ContainerLevelAccess access) {\n' +
-        '        super(ModMenus.STORAGE, syncId);\n' +
-        '        this.container = container;\n' +
-        '        this.access = access;\n' +
-        '        checkContainerSize(container, 9);\n' +
-        '        for (int i = 0; i < 9; i++) {\n' +
-        '            this.addSlot(new Slot(container, i, 62 + (i % 3) * 18, 17 + (i / 3) * 18, Slot.Section.CONTAINER));\n' +
-        '        }\n' +
-        '        this.addStandardInventorySlots(inventory, 8, 84);\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public boolean stillValid(Player player) {\n' +
-        '        return stillValid(this.access, player, ModBlocks.' + cfid + ');\n' +
-        '    }\n\n' +
-        '    @Override\n' +
-        '    public ItemStack quickMoveStack(Player player, int index) {\n' +
-        '        ItemStack result = ItemStack.EMPTY;\n' +
-        '        Slot slot = this.slots.get(index);\n' +
-        '        if (slot.hasItem()) {\n' +
-        '            ItemStack stack = slot.getItem();\n' +
-        '            result = stack.copy();\n' +
-        '            if (index < 9) {\n' +
-        '                if (!this.moveItemStackTo(stack, 9, 45, true)) {\n' +
-        '                    return ItemStack.EMPTY;\n' +
-        '                }\n' +
-        '            } else if (!this.moveItemStackTo(stack, 0, 9, false)) {\n' +
-        '                return ItemStack.EMPTY;\n' +
-        '            }\n' +
-        '            if (stack.isEmpty()) {\n' +
-        '                slot.setByPlayer(ItemStack.EMPTY);\n' +
-        '            } else {\n' +
-        '                slot.setChanged();\n' +
-        '            }\n' +
-        '            if (stack.getCount() == result.getCount()) {\n' +
-        '                return ItemStack.EMPTY;\n' +
-        '            }\n' +
-        '            slot.onTake(player, stack);\n' +
-        '        }\n' +
-        '        return result;\n' +
-        '    }\n' +
-        '}\n');
+      var storageMenuJava = [
+        'package ' + pkg + ';',
+        '',
+        'import net.minecraft.network.RegistryFriendlyByteBuf;',
+        'import net.minecraft.network.codec.StreamCodec;',
+        'import net.minecraft.world.Container;',
+        'import net.minecraft.world.SimpleContainer;',
+        'import net.minecraft.world.entity.player.Inventory;',
+        'import net.minecraft.world.entity.player.Player;',
+        'import net.minecraft.world.inventory.AbstractContainerMenu;',
+        'import net.minecraft.world.inventory.ContainerLevelAccess;',
+        'import net.minecraft.world.inventory.Slot;',
+        'import net.minecraft.world.item.ItemStack;',
+        '',
+        'public class StorageMenu extends AbstractContainerMenu {',
+        '    public static final int VISIBLE_ROWS = 6;',
+        '    public static final int SLOT_SIZE = 18;',
+        '    public static final int GRID_X = 8;',
+        '    public static final int GRID_Y = 17;',
+        '    public static final int BASE_HEIGHT = 112;',
+        '    public static final int NORMAL_WIDTH = 176;',
+        '    public static final int SCROLL_WIDTH = 184;',
+        '    public static final StreamCodec<RegistryFriendlyByteBuf, Integer> DATA_CODEC = StreamCodec.of(',
+        '        (buf, rows) -> { buf.writeVarInt(rows); },',
+        '        buf -> buf.readVarInt()',
+        '    );',
+        '    private final Container container;',
+        '    private final ContainerLevelAccess access;',
+        '    private final int totalRows;',
+        '    private final int totalSlots;',
+        '    private final int viewportRows;',
+        '    private final boolean scrollable;',
+        '    private final int inventoryY;',
+        '',
+        '    public StorageMenu(int syncId, Inventory inventory, int totalRows) {',
+        '        this(syncId, inventory, new SimpleContainer(sanitizeRows(totalRows) * 9), ContainerLevelAccess.NULL, totalRows);',
+        '    }',
+        '',
+        '    public StorageMenu(int syncId, Inventory inventory, Container container, ContainerLevelAccess access, int totalRows) {',
+        '        super(ModMenus.STORAGE, syncId);',
+        '        this.container = container;',
+        '        this.access = access;',
+        '        this.totalRows = sanitizeRows(totalRows);',
+        '        this.totalSlots = this.totalRows * 9;',
+        '        this.viewportRows = Math.min(VISIBLE_ROWS, this.totalRows);',
+        '        this.scrollable = this.totalRows > VISIBLE_ROWS;',
+        '        this.inventoryY = 30 + this.viewportRows * 18;',
+        '        checkContainerSize(container, this.totalSlots);',
+        '        for (int i = 0; i < this.totalSlots; i++) {',
+        '            this.addSlot(new Slot(container, i, GRID_X + (i % 9) * 18, GRID_Y + (i / 9) * 18, Slot.Section.CONTAINER));',
+        '        }',
+        '        this.addStandardInventorySlots(inventory, GRID_X, this.inventoryY);',
+        '    }',
+        '',
+        '    private static int sanitizeRows(int rows) {',
+        '        return Math.max(1, rows);',
+        '    }',
+        '',
+        '    public int totalRows() {',
+        '        return this.totalRows;',
+        '    }',
+        '',
+        '    public int totalSlots() {',
+        '        return this.totalSlots;',
+        '    }',
+        '',
+        '    public int viewportRows() {',
+        '        return this.viewportRows;',
+        '    }',
+        '',
+        '    public boolean scrollable() {',
+        '        return this.scrollable;',
+        '    }',
+        '',
+        '    public int inventoryY() {',
+        '        return this.inventoryY;',
+        '    }',
+        '',
+        '    public static int imageWidth(boolean scrollable) {',
+        '        return scrollable ? SCROLL_WIDTH : NORMAL_WIDTH;',
+        '    }',
+        '',
+        '    public static int imageHeight(int viewportRows) {',
+        '        return BASE_HEIGHT + viewportRows * 18;',
+        '    }',
+        '',
+        '    @Override',
+        '    public boolean stillValid(Player player) {',
+        '        return this.container.stillValid(player) && stillValid(this.access, player, ModBlocks.' + cfid + ');',
+        '    }',
+        '',
+        '    @Override',
+        '    public ItemStack quickMoveStack(Player player, int index) {',
+        '        ItemStack result = ItemStack.EMPTY;',
+        '        Slot slot = this.slots.get(index);',
+        '        if (slot.hasItem()) {',
+        '            ItemStack stack = slot.getItem();',
+        '            result = stack.copy();',
+        '            if (index < this.totalSlots) {',
+        '                if (!this.moveItemStackTo(stack, this.totalSlots, this.totalSlots + 36, true)) {',
+        '                    return ItemStack.EMPTY;',
+        '                }',
+        '            } else if (!this.moveItemStackTo(stack, 0, this.totalSlots, false)) {',
+        '                return ItemStack.EMPTY;',
+        '            }',
+        '            if (stack.isEmpty()) {',
+        '                slot.setByPlayer(ItemStack.EMPTY);',
+        '            } else {',
+        '                slot.setChanged();',
+        '            }',
+        '            if (stack.getCount() == result.getCount()) {',
+        '                return ItemStack.EMPTY;',
+        '            }',
+        '            slot.onTake(player, stack);',
+        '        }',
+        '        return result;',
+        '    }',
+        '}',
+        ''
+      ].join('\n');
+      add('src/main/java/' + pkgPath + '/StorageMenu.java', storageMenuJava);
 
     }
 
@@ -3868,7 +4193,7 @@
       if (container) {
         var contFid2 = field(container.id);
         menuFields.push('    public static MenuType<StorageMenu> STORAGE;');
-        menuBody.push('        STORAGE = Registry.register(BuiltInRegistries.MENU, ResourceKey.create(Registries.MENU, Identifier.fromNamespaceAndPath(' + className + '.MOD_ID, "' + container.id + '")), new ExtendedMenuType<StorageMenu, Unit>((syncId, inventory, data) -> new StorageMenu(syncId, inventory), Unit.STREAM_CODEC));');
+        menuBody.push('        STORAGE = Registry.register(BuiltInRegistries.MENU, ResourceKey.create(Registries.MENU, Identifier.fromNamespaceAndPath(' + className + '.MOD_ID, "' + container.id + '")), new ExtendedMenuType<StorageMenu, Integer>((syncId, inventory, rows) -> new StorageMenu(syncId, inventory, rows), StorageMenu.DATA_CODEC));');
       }
       crafters.forEach(function (c) {
         var mcfid = field(c.id);
@@ -4665,31 +4990,193 @@
       });
 
       if (container) {
-        add(cp + 'StorageScreen.java',
-          'package ' + pkg + '.client;\n\n' +
-          'import net.minecraft.client.gui.GuiGraphicsExtractor;\n' +
-          'import net.minecraft.client.gui.GuiPipeline;\n' +
-          'import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;\n' +
-          'import net.minecraft.network.chat.Component;\n' +
-          'import net.minecraft.resources.Identifier;\n' +
-          'import net.minecraft.world.entity.player.Inventory;\n' +
-          'import ' + pkg + '.StorageMenu;\n\n' +
-          'public class StorageScreen extends AbstractContainerScreen<StorageMenu> {\n' +
-          '    private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/gui/container/dispenser.png");\n\n' +
-          '    public StorageScreen(StorageMenu menu, Inventory inventory, Component title) {\n' +
-          '        super(menu, inventory, title, 176, 166);\n' +
-          '    }\n\n' +
-          '    @Override\n' +
-          '    protected void init() {\n' +
-          '        super.init();\n' +
-          '        this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;\n' +
-          '    }\n\n' +
-          '    @Override\n' +
-          '    public void extractBackground(GuiGraphicsExtractor graphics) {\n' +
-          '        super.extractBackground(graphics);\n' +
-          '        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, 256, 256);\n' +
-          '    }\n' +
-          '}\n');
+        var storageScreenJava = [
+          'package ' + pkg + '.client;',
+          '',
+          'import java.util.ArrayList;',
+          'import java.util.List;',
+          'import net.minecraft.client.gui.GuiGraphicsExtractor;',
+          'import net.minecraft.client.gui.GuiPipeline;',
+          'import net.minecraft.client.gui.components.inventory.SlotWidget;',
+          'import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;',
+          'import net.minecraft.client.input.MouseButtonEvent;',
+          'import net.minecraft.network.chat.Component;',
+          'import net.minecraft.resources.Identifier;',
+          'import net.minecraft.world.entity.player.Inventory;',
+          'import net.minecraft.world.inventory.Slot;',
+          'import ' + pkg + '.StorageMenu;',
+          'import ' + pkg + '.' + className + ';',
+          '',
+          'public class StorageScreen extends AbstractContainerScreen<StorageMenu> {',
+          '    private static final int GRID_X = StorageMenu.GRID_X;',
+          '    private static final int GRID_Y = StorageMenu.GRID_Y;',
+          '    private static final int SLOT_SIZE = StorageMenu.SLOT_SIZE;',
+          '    private static final int VISIBLE_ROWS = StorageMenu.VISIBLE_ROWS;',
+          '    private static final int SCROLLBAR_X = 174;',
+          '    private static final int SCROLLBAR_Y = 17;',
+          '    private static final int SCROLLBAR_WIDTH = 6;',
+          '    private static final int SCROLLBAR_HEIGHT = 108;',
+          '    private final List<SlotWidget> storageWidgets = new ArrayList<>();',
+          '    private final Identifier backgroundTexture;',
+          '    private int scrollRow;',
+          '    private boolean draggingScrollbar;',
+          '',
+          '    public StorageScreen(StorageMenu menu, Inventory inventory, Component title) {',
+          '        super(menu, inventory, title, StorageMenu.imageWidth(menu.scrollable()), StorageMenu.imageHeight(menu.viewportRows()));',
+          '        String suffix = menu.scrollable() ? "scroll" : String.valueOf(menu.viewportRows());',
+          '        this.backgroundTexture = Identifier.fromNamespaceAndPath(' + className + '.MOD_ID, "textures/gui/container/' + container.id + '_" + suffix + ".png");',
+          '    }',
+          '',
+          '    @Override',
+          '    protected void init() {',
+          '        super.init();',
+          '        this.titleLabelX = (this.imageWidth - this.font.width(this.title)) / 2;',
+          '        this.inventoryLabelX = GRID_X;',
+          '        this.inventoryLabelY = this.menu.inventoryY() - 10;',
+          '    }',
+          '',
+          '    @Override',
+          '    protected void updateSlotWidgets() {',
+          '        List<SlotWidget> widgets = new ArrayList<>();',
+          '        this.storageWidgets.clear();',
+          '        int storageSlots = this.menu.totalSlots();',
+          '        for (int i = 0; i < this.menu.slots.size(); i++) {',
+          '            Slot slot = this.menu.slots.get(i);',
+          '            SlotWidget widget = new SlotWidget(slot, this.minecraft, this.imageWidth, this.leftPos, this.topPos, SlotWidget.defaultTooltip(this.minecraft));',
+          '            widgets.add(widget);',
+          '            if (i < storageSlots) {',
+          '                this.storageWidgets.add(widget);',
+          '            }',
+          '        }',
+          '        this.applyScrollPositions();',
+          '        this.setSlotWidgets(widgets);',
+          '    }',
+          '',
+          '    private void applyScrollPositions() {',
+          '        int maxScroll = Math.max(0, this.menu.totalRows() - VISIBLE_ROWS);',
+          '        if (this.scrollRow > maxScroll) {',
+          '            this.scrollRow = maxScroll;',
+          '        }',
+          '        if (this.scrollRow < 0) {',
+          '            this.scrollRow = 0;',
+          '        }',
+          '        int totalSlots = this.menu.totalSlots();',
+          '        for (int i = 0; i < this.storageWidgets.size() && i < totalSlots; i++) {',
+          '            SlotWidget widget = this.storageWidgets.get(i);',
+          '            int row = i / 9;',
+          '            int col = i % 9;',
+          '            int visibleRow = row - this.scrollRow;',
+          '            boolean visible = this.menu.scrollable()',
+          '                ? visibleRow >= 0 && visibleRow < VISIBLE_ROWS',
+          '                : row < this.menu.viewportRows();',
+          '            widget.setX(this.leftPos + GRID_X + col * SLOT_SIZE - 1);',
+          '            int y = visible ? GRID_Y + visibleRow * SLOT_SIZE : GRID_Y;',
+          '            widget.setY(this.topPos + y - 1);',
+          '            widget.setVisible(visible);',
+          '            widget.active = visible;',
+          '        }',
+          '    }',
+          '',
+          '    private void setScrollRow(int row) {',
+          '        int max = Math.max(0, this.menu.totalRows() - VISIBLE_ROWS);',
+          '        int clamped = Math.max(0, Math.min(max, row));',
+          '        if (clamped != this.scrollRow) {',
+          '            this.scrollRow = clamped;',
+          '            this.updateSlotWidgets();',
+          '        }',
+          '    }',
+          '',
+          '    @Override',
+          '    public void extractBackground(GuiGraphicsExtractor graphics) {',
+          '        super.extractBackground(graphics);',
+          '        graphics.blit(GuiPipeline.TEXTURED, this.backgroundTexture, this.leftPos, this.topPos, 0.0F, 0.0F, this.imageWidth, this.imageHeight, this.imageWidth, this.imageHeight);',
+          '        if (this.menu.scrollable()) {',
+          '            this.extractScrollbar(graphics);',
+          '        }',
+          '    }',
+          '',
+          '    private void extractScrollbar(GuiGraphicsExtractor graphics) {',
+          '        int total = this.menu.totalRows();',
+          '        int maxScroll = Math.max(1, total - VISIBLE_ROWS);',
+          '        int thumbHeight = Math.max(18, SCROLLBAR_HEIGHT * VISIBLE_ROWS / Math.max(1, total));',
+          '        int travel = SCROLLBAR_HEIGHT - thumbHeight;',
+          '        int thumbY = this.topPos + SCROLLBAR_Y + (travel <= 0 ? 0 : (int)Math.round((double)travel * this.scrollRow / maxScroll));',
+          '        int x = this.leftPos + SCROLLBAR_X;',
+          '        graphics.fill(x, thumbY, x + SCROLLBAR_WIDTH, thumbY + thumbHeight, 0xFF373737);',
+          '        graphics.fill(x + 1, thumbY + 1, x + SCROLLBAR_WIDTH - 1, thumbY + thumbHeight - 1, 0xFFC6C6C6);',
+          '        graphics.fill(x + 1, thumbY + 1, x + SCROLLBAR_WIDTH - 1, thumbY + 2, 0xFFFFFFFF);',
+          '        graphics.fill(x + 1, thumbY + thumbHeight - 2, x + SCROLLBAR_WIDTH - 1, thumbY + thumbHeight - 1, 0xFF8B8B8B);',
+          '        graphics.fill(x + SCROLLBAR_WIDTH - 2, thumbY + 2, x + SCROLLBAR_WIDTH - 1, thumbY + thumbHeight - 2, 0xFF8B8B8B);',
+          '    }',
+          '',
+          '    private boolean isOverGui(double mouseX, double mouseY) {',
+          '        return mouseX >= this.leftPos && mouseX < this.leftPos + this.imageWidth && mouseY >= this.topPos && mouseY < this.topPos + this.imageHeight;',
+          '    }',
+          '',
+          '    private boolean isOverScrollbar(double mouseX, double mouseY) {',
+          '        int x = this.leftPos + SCROLLBAR_X;',
+          '        int y = this.topPos + SCROLLBAR_Y;',
+          '        return mouseX >= x && mouseX < x + SCROLLBAR_WIDTH && mouseY >= y && mouseY < y + SCROLLBAR_HEIGHT;',
+          '    }',
+          '',
+          '    private void updateScrollFromMouse(double mouseY) {',
+          '        int total = this.menu.totalRows();',
+          '        int maxScroll = Math.max(0, total - VISIBLE_ROWS);',
+          '        if (maxScroll <= 0) {',
+          '            this.setScrollRow(0);',
+          '            return;',
+          '        }',
+          '        int thumbHeight = Math.max(18, SCROLLBAR_HEIGHT * VISIBLE_ROWS / Math.max(1, total));',
+          '        int travel = SCROLLBAR_HEIGHT - thumbHeight;',
+          '        if (travel <= 0) {',
+          '            this.setScrollRow(0);',
+          '            return;',
+          '        }',
+          '        double relative = mouseY - (this.topPos + SCROLLBAR_Y) - thumbHeight / 2.0D;',
+          '        int row = (int)Math.round(relative * maxScroll / travel);',
+          '        this.setScrollRow(row);',
+          '    }',
+          '',
+          '    @Override',
+          '    public boolean mouseScrolled(double mouseX, double mouseY, double scrollX, double scrollY) {',
+          '        if (this.menu.scrollable() && this.isOverGui(mouseX, mouseY) && scrollY != 0.0D) {',
+          '            this.setScrollRow(this.scrollRow + (scrollY > 0.0D ? -1 : 1));',
+          '            return true;',
+          '        }',
+          '        return super.mouseScrolled(mouseX, mouseY, scrollX, scrollY);',
+          '    }',
+          '',
+          '    @Override',
+          '    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {',
+          '        if (this.menu.scrollable() && event.isLeftMouse() && this.isOverScrollbar(event.x(), event.y())) {',
+          '            this.draggingScrollbar = true;',
+          '            this.updateScrollFromMouse(event.y());',
+          '            return true;',
+          '        }',
+          '        return super.mouseClicked(event, doubleClick);',
+          '    }',
+          '',
+          '    @Override',
+          '    public boolean mouseDragged(MouseButtonEvent event, double dragX, double dragY) {',
+          '        if (this.draggingScrollbar) {',
+          '            this.updateScrollFromMouse(event.y());',
+          '            return true;',
+          '        }',
+          '        return super.mouseDragged(event, dragX, dragY);',
+          '    }',
+          '',
+          '    @Override',
+          '    public boolean mouseReleased(MouseButtonEvent event) {',
+          '        if (this.draggingScrollbar) {',
+          '            this.draggingScrollbar = false;',
+          '            return true;',
+          '        }',
+          '        return super.mouseReleased(event);',
+          '    }',
+          '}',
+          ''
+        ].join('\n');
+        add(cp + 'StorageScreen.java', storageScreenJava);
         clientInitLines.push('        Registry.register(BuiltInClientRegistries.MENU_SCREEN, Identifier.fromNamespaceAndPath(' + className + '.MOD_ID, "' + container.id + '"), (MenuScreens.ScreenConstructor<StorageMenu, StorageScreen>) (menu, inventory, title) -> new StorageScreen(menu, inventory, title));');
       }
 
@@ -5046,6 +5533,8 @@
     makeZip: makeZip,
     crafterLayout: crafterLayout,
     isDefaultCrafterLayout: isDefaultCrafterLayout,
-    buildCrafterGuiPng: buildCrafterGuiPng
+    buildCrafterGuiPng: buildCrafterGuiPng,
+    containerRows: containerRows,
+    buildStorageGuiPng: buildStorageGuiPng
   };
 });
