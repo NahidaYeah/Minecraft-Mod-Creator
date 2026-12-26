@@ -10989,18 +10989,16 @@ window.VANILLA_EXTRA = {"recipes":{"acacia_boat":{"type":"minecraft:crafting_sha
     function structural() { onStructuralChange(); }
 
     root.appendChild(h('div', { class: 'subhead', text: '通用属性', title: TOOL_GENERAL_TIP }));
-    var durField = numField('耐久值', it, 'durability', { min: 1, max: 1000000, step: 1, placeholder: '250', tip: '工具 / 武器的基础耐久值，需为 1-1000000 的正整数（默认 250）。勾选“无法破坏”后不再消耗耐久。', onInput: function () { refreshItemCardTags(it); } });
-    var durInput = durField.querySelector('input');
+    var durField = numField('耐久值', it, 'durability', { min: 1, max: 1000000, step: 1, placeholder: '250', tip: '工具 / 武器的基础耐久值，需为 1-1000000 的正整数（默认 250）。勾选“无法破坏”后不再消耗耐久，此处会被隐藏。', onInput: function () { refreshItemCardTags(it); } });
     function syncUnbreakable() {
-      durInput.disabled = !!it.unbreakable;
-      durField.classList.toggle('is-disabled', !!it.unbreakable);
+      durField.style.display = it.unbreakable ? 'none' : '';
     }
     syncUnbreakable();
     root.appendChild(h('div', { class: 'grid4 tool-general-grid' },
       durField,
       numField('攻击伤害', it, 'attackDamage', { step: '0.5', placeholder: '4', tip: '攻击伤害为原版玩家基础攻击力（1）之上的加成；默认 4。' }),
       numField('攻击速度', it, 'attackSpeed', { step: '0.1', placeholder: '-2.4', tip: '攻击速度为原版基础攻速（4.0）之上的修正值；默认 -2.4。' }),
-      h('div', { class: 'tool-toggle-cell' }, optToggle('无法破坏', it.unbreakable, false, '勾选后不再消耗耐久，耐久值输入将被禁用。', function (v) {
+      h('div', { class: 'tool-toggle-cell' }, optToggle('无法破坏', it.unbreakable, false, '勾选后不再消耗耐久，耐久值输入将被隐藏。', function (v) {
         it.unbreakable = v;
         syncUnbreakable();
         refreshItemCardTags(it);
@@ -11153,16 +11151,14 @@ window.VANILLA_EXTRA = {"recipes":{"acacia_boat":{"type":"minecraft:crafting_sha
     ));
 
     root.appendChild(h('div', { class: 'subhead', text: '通用属性', title: '盔甲耐久值需为正整数（默认 250）；勾选“无法破坏”后不再消耗耐久。' }));
-    var durField = numField('耐久值', it, 'durability', { min: 1, max: 1000000, step: 1, placeholder: '250', tip: '盔甲的基础耐久值，需为 1-1000000 的正整数（默认 250）。勾选“无法破坏”后不再消耗耐久。', onInput: function () { refreshItemCardTags(it); } });
-    var durInput = durField.querySelector('input');
+    var durField = numField('耐久值', it, 'durability', { min: 1, max: 1000000, step: 1, placeholder: '250', tip: '盔甲的基础耐久值，需为 1-1000000 的正整数（默认 250）。勾选“无法破坏”后不再消耗耐久，此处会被隐藏。', onInput: function () { refreshItemCardTags(it); } });
     function syncUnbreakable() {
-      durInput.disabled = !!it.unbreakable;
-      durField.classList.toggle('is-disabled', !!it.unbreakable);
+      durField.style.display = it.unbreakable ? 'none' : '';
     }
     syncUnbreakable();
     root.appendChild(h('div', { class: 'grid4 tool-general-grid' },
       durField,
-      h('div', { class: 'tool-toggle-cell' }, optToggle('无法破坏', it.unbreakable, false, '勾选后不再消耗耐久，耐久值输入将被禁用。', function (v) {
+      h('div', { class: 'tool-toggle-cell' }, optToggle('无法破坏', it.unbreakable, false, '勾选后不再消耗耐久，耐久值输入将被隐藏。', function (v) {
         it.unbreakable = v;
         syncUnbreakable();
         refreshItemCardTags(it);
@@ -11461,14 +11457,14 @@ window.VANILLA_EXTRA = {"recipes":{"acacia_boat":{"type":"minecraft:crafting_sha
     wgBottom.appendChild(wgMinField); wgBottom.appendChild(wgMaxField); wgBottom.appendChild(wgDiscardField); wgBottom.appendChild(wgNoteField);
     wgFields.appendChild(wgTop); wgFields.appendChild(wgBottom);
     wgBox.appendChild(wgFields);
-    wgBox.appendChild(h('div', { class: 'note', text: '自然生成仅在完整立方体（cube_all）方块上可用，以矿脉形式替换地下岩石；未勾选“允许自然生成”时以下所有参数均被锁定且不会生成任何 worldgen 文件。' }));
+    wgBox.appendChild(h('div', { class: 'note', text: '自然生成仅在完整立方体（cube_all）方块上可用，以矿脉形式替换地下岩石；未勾选“允许自然生成”时不显示下方参数，也不会生成任何 worldgen 文件。' }));
     function applyWgLock() {
       wgCheck.checked = !!ng.enabled && wgCanGen;
       var on = !!ng.enabled && wgCanGen;
+      wgFields.style.display = on ? '' : 'none';
       wgFields.querySelectorAll('input,select,button').forEach(function (el) { el.disabled = !on; });
-      wgFields.style.opacity = on ? '' : '0.5';
-      wgCheckRow.title = !wgCanGen ? '仅完整立方体（cube_all）支持自然生成矿脉；台阶、楼梯与十字花草不支持。' : (on ? '' : '勾选“允许自然生成”后才能设置维度、高度、矿脉大小与生成频率。');
-      wgHint.textContent = !wgCanGen ? '仅完整立方体方块支持自然生成；请先切换方块形状为完整立方体。' : (on ? '已允许自然生成，可设置下方参数。' : '勾选“允许自然生成”后才能设置下方参数。');
+      wgCheckRow.title = !wgCanGen ? '仅完整立方体（cube_all）支持自然生成矿脉；台阶、楼梯与十字花草不支持。' : (on ? '' : '勾选“允许自然生成”后才会显示维度、高度、矿脉大小与生成频率设置。');
+      wgHint.textContent = !wgCanGen ? '仅完整立方体方块支持自然生成；请先切换方块形状为完整立方体。' : (on ? '已允许自然生成，可设置下方参数。' : '勾选“允许自然生成”后显示下方设置项。');
       wgCheckRow.classList.toggle('is-disabled', !wgCanGen);
     }
     wgCheck.addEventListener('change', function () {
@@ -13020,13 +13016,15 @@ window.VANILLA_EXTRA = {"recipes":{"acacia_boat":{"type":"minecraft:crafting_sha
 
     // break speed
     var bBody = h('div');
-    bBody.appendChild(checkRow('启用「方块破坏速度倍率」Mixin', bbs, 'enabled', { noPad: true, hint: '修改 BlockBehaviour#getDestroyProgress，只影响列表中的原版方块，不改动掉落规则。' }));
-    bBody.appendChild(h('div', { class: 'grid2', style: 'margin-top:12px' },
-      numField('挖掘速度倍率', bbs, 'multiplier', { min: 0.1, max: 100, step: '0.1', hint: '例如 2 = 两倍挖掘速度，0.5 = 减半' })));
-    bBody.appendChild(h('div', { class: 'subhead', text: '生效的原版方块' }));
-    var breakPresets = MIXIN_BLOCK_PRESETS.map(function (p) { return { id: 'minecraft:' + p[0], label: p[1] }; });
-    bBody.appendChild(chipSelector({ presets: breakPresets, state: bbs.blocks, placeholder: '输入原版方块 ID（可省略 minecraft:）' }));
-    bBody.appendChild(h('div', { class: 'note', text: '只列出原版方块（如 stone、deepslate、oak_log）；每项会写入同一 Mixin 的匹配集合，不改变工具等级与掉落。' }));
+    bBody.appendChild(checkRow('启用「方块破坏速度倍率」Mixin', bbs, 'enabled', { noPad: true, hint: '修改 BlockBehaviour#getDestroyProgress，只影响列表中的原版方块，不改动掉落规则。', onChange: function () { renderMixins(); refreshStructure(); } }));
+    if (bbs.enabled) {
+      bBody.appendChild(h('div', { class: 'grid2', style: 'margin-top:12px' },
+        numField('挖掘速度倍率', bbs, 'multiplier', { min: 0.1, max: 100, step: '0.1', hint: '例如 2 = 两倍挖掘速度，0.5 = 减半' })));
+      bBody.appendChild(h('div', { class: 'subhead', text: '生效的原版方块' }));
+      var breakPresets = MIXIN_BLOCK_PRESETS.map(function (p) { return { id: 'minecraft:' + p[0], label: p[1] }; });
+      bBody.appendChild(chipSelector({ presets: breakPresets, state: bbs.blocks, placeholder: '输入原版方块 ID（可省略 minecraft:）' }));
+      bBody.appendChild(h('div', { class: 'note', text: '只列出原版方块（如 stone、deepslate、oak_log）；每项会写入同一 Mixin 的匹配集合，不改变工具等级与掉落。' }));
+    }
     mixinRootEl.appendChild(card('mx_break', {
       glyph: '速', title: '方块破坏速度倍率', sub: 'BlockBreakSpeedMixin · 修改原版方块挖掘速度',
       tags: [bbs.enabled ? ['已启用', 'green'] : ['未启用', ''], bbs.blocks.length ? [bbs.blocks.length + ' 个方块', 'gold'] : null],
@@ -13035,10 +13033,12 @@ window.VANILLA_EXTRA = {"recipes":{"acacia_boat":{"type":"minecraft:crafting_sha
 
     // max stack size
     var iBody = h('div');
-    iBody.appendChild(checkRow('启用「物品最大堆叠」Mixin', ims, 'enabled', { noPad: true, hint: '修改 ItemInstance#getMaxStackSize，让指定物品可以堆叠到更高数量（生成范围 1-999）。' }));
-    iBody.appendChild(h('div', { class: 'subhead', text: '物品堆叠规则（1-999）' }));
-    iBody.appendChild(stackRuleEditor(ims));
-    iBody.appendChild(h('div', { class: 'note', text: '原版默认上限为 64（部分物品为 16 或 1），修改后请确认整理背包 / 掉落物堆叠逻辑兼容；每行物品只生效一次。' }));
+    iBody.appendChild(checkRow('启用「物品最大堆叠」Mixin', ims, 'enabled', { noPad: true, hint: '修改 ItemInstance#getMaxStackSize，让指定物品可以堆叠到更高数量（生成范围 1-999）。', onChange: function () { renderMixins(); refreshStructure(); } }));
+    if (ims.enabled) {
+      iBody.appendChild(h('div', { class: 'subhead', text: '物品堆叠规则（1-999）' }));
+      iBody.appendChild(stackRuleEditor(ims));
+      iBody.appendChild(h('div', { class: 'note', text: '原版默认上限为 64（部分物品为 16 或 1），修改后请确认整理背包 / 掉落物堆叠逻辑兼容；每行物品只生效一次。' }));
+    }
     mixinRootEl.appendChild(card('mx_stack', {
       glyph: '叠', title: '物品最大堆叠', sub: 'ItemMaxStackSizeMixin · 突破原版 64 堆叠上限',
       tags: [ims.enabled ? ['已启用', 'green'] : ['未启用', ''], ims.items.length ? [ims.items.length + ' 条规则', 'gold'] : null],
@@ -13047,13 +13047,15 @@ window.VANILLA_EXTRA = {"recipes":{"acacia_boat":{"type":"minecraft:crafting_sha
 
     // mob max health
     var hBody = h('div');
-    hBody.appendChild(checkRow('启用「原版生物生命上限」Mixin', mmh, 'enabled', { noPad: true, hint: '修改 LivingEntity#getMaxHealth，按倍率缩放列表中原版生物的最大生命值。' }));
-    hBody.appendChild(h('div', { class: 'grid2', style: 'margin-top:12px' },
-      numField('生命值倍率', mmh, 'multiplier', { min: 0.1, max: 100, step: '0.1', hint: '例如 2 = 双倍血量，1.5 = 50% 提升' })));
-    hBody.appendChild(h('div', { class: 'subhead', text: '生效的原版生物' }));
-    var mobPresets = MIXIN_MOB_PRESETS.map(function (p) { return { id: 'minecraft:' + p[0], label: p[1] }; });
-    hBody.appendChild(chipSelector({ presets: mobPresets, state: mmh.mobs, placeholder: '输入原版生物 ID（可省略 minecraft:）' }));
-    hBody.appendChild(h('div', { class: 'note', text: '每个生物类型会写入同一 Mixin 的匹配集合，生成时自动与 max health 属性乘算（例如僵尸 20 × 2 = 40 点生命）。' }));
+    hBody.appendChild(checkRow('启用「原版生物生命上限」Mixin', mmh, 'enabled', { noPad: true, hint: '修改 LivingEntity#getMaxHealth，按倍率缩放列表中原版生物的最大生命值。', onChange: function () { renderMixins(); refreshStructure(); } }));
+    if (mmh.enabled) {
+      hBody.appendChild(h('div', { class: 'grid2', style: 'margin-top:12px' },
+        numField('生命值倍率', mmh, 'multiplier', { min: 0.1, max: 100, step: '0.1', hint: '例如 2 = 双倍血量，1.5 = 50% 提升' })));
+      hBody.appendChild(h('div', { class: 'subhead', text: '生效的原版生物' }));
+      var mobPresets = MIXIN_MOB_PRESETS.map(function (p) { return { id: 'minecraft:' + p[0], label: p[1] }; });
+      hBody.appendChild(chipSelector({ presets: mobPresets, state: mmh.mobs, placeholder: '输入原版生物 ID（可省略 minecraft:）' }));
+      hBody.appendChild(h('div', { class: 'note', text: '每个生物类型会写入同一 Mixin 的匹配集合，生成时自动与 max health 属性乘算（例如僵尸 20 × 2 = 40 点生命）。' }));
+    }
     mixinRootEl.appendChild(card('mx_health', {
       glyph: '命', title: '原版生物生命上限', sub: 'MobMaxHealthMixin · 缩放原版生物最大生命值',
       tags: [mmh.enabled ? ['已启用', 'green'] : ['未启用', ''], mmh.mobs.length ? [mmh.mobs.length + ' 种生物', 'gold'] : null],
