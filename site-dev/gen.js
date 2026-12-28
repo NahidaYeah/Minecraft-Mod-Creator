@@ -5527,16 +5527,17 @@
         var stackLines = (stackCfg.items || []).map(function (it) {
           return '            map.put(BuiltInRegistries.ITEM.getValue(Identifier.parse("' + it.item + '")), ' + clamp(ji(it.max, 64), 1, 999) + ');';
         }).join('\n');
-        add(mp + 'ItemMaxStackSizeRules.java',
-          'package ' + pkg + '.mixin;\n\n' +
+        // 普通类不能放在 mixin 包里：Mixin 禁止直接引用，运行时会抛 IllegalClassLoadError。
+        add('src/main/java/' + pkgPath + '/ItemMaxStackSizeRules.java',
+          'package ' + pkg + ';\n\n' +
           'import java.util.HashMap;\n' +
           'import java.util.Map;\n' +
           'import net.minecraft.core.registries.BuiltInRegistries;\n' +
           'import net.minecraft.resources.Identifier;\n' +
           'import net.minecraft.world.item.Item;\n\n' +
-          'final class ItemMaxStackSizeRules {\n' +
+          'public final class ItemMaxStackSizeRules {\n' +
           '    private static volatile Map<Item, Integer> limits;\n\n' +
-          '    static Map<Item, Integer> limits() {\n' +
+          '    public static Map<Item, Integer> limits() {\n' +
           '        Map<Item, Integer> map = limits;\n' +
           '        if (map == null) {\n' +
           '            map = new HashMap<>();\n' +
@@ -5550,6 +5551,7 @@
           '}\n');
         add(mp + 'ItemMaxStackSizeMixin.java',
           'package ' + pkg + '.mixin;\n\n' +
+          'import ' + pkg + '.ItemMaxStackSizeRules;\n' +
           'import net.minecraft.world.item.ItemInstance;\n' +
           'import net.minecraft.world.item.ItemStack;\n' +
           'import org.spongepowered.asm.mixin.Mixin;\n' +
