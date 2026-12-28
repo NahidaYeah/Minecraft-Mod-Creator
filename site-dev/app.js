@@ -1747,6 +1747,7 @@
     if (S.crop) S.crop.product = fix(S.crop.product);
     if (S.altar) S.altar.requiredBlock = fix(S.altar.requiredBlock);
     (S.rituals || []).forEach(function (rt) {
+      rt.summon = fix(rt.summon);
       rt.triggerItem = fix(rt.triggerItem);
       (rt.keys || []).forEach(function (k) { if (k && k.block) k.block = fix(k.block); });
     });

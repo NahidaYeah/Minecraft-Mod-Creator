@@ -2385,6 +2385,14 @@
             ]
           }],
           rolls: 1
+        }, {
+          condition: { type: 'minecraft:match_block', blocks: ns + ':' + crop.id, state: { age: '3' } },
+          entries: [{
+            type: 'minecraft:item',
+            modifier: { type: 'minecraft:apply_bonus', enchantment: 'minecraft:fortune', formula: 'minecraft:binomial_with_bonus_count', parameters: { extra: 3, probability: 0.5714286 } },
+            name: ns + ':' + seedsId
+          }],
+          rolls: 1
         }],
         random_sequence: ns + ':blocks/' + crop.id
       });
@@ -3148,6 +3156,7 @@
         'import net.minecraft.network.chat.Component;',
         'import net.minecraft.server.level.ServerPlayer;',
         'import net.minecraft.world.Container;',
+        'import net.minecraft.world.ContainerHelper;',
         'import net.minecraft.world.SimpleContainer;',
         'import net.minecraft.world.entity.player.Inventory;',
         'import net.minecraft.world.entity.player.Player;',
@@ -3173,13 +3182,14 @@
         '    @Override',
         '    protected void loadAdditional(ValueInput input) {',
         '        super.loadAdditional(input);',
-        '        this.items.fromItemList(input.listOrEmpty("Items", ItemStack.CODEC));',
+        '        this.items.getItems().clear();',
+        '        ContainerHelper.loadAllItems(input, this.items.getItems());',
         '    }',
         '',
         '    @Override',
         '    protected void saveAdditional(ValueOutput output) {',
         '        super.saveAdditional(output);',
-        '        this.items.storeAsItemList(output.list("Items", ItemStack.CODEC));',
+        '        ContainerHelper.saveAllItems(output, this.items.getItems());',
         '    }',
         '',
         '    @Override',
