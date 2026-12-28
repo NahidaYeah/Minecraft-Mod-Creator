@@ -3338,13 +3338,13 @@ input[type="file"] { color: var(--mc-dim); font-family: var(--font-body); font-s
       });
     }
   }
+  // 禁用的配方不能用 fabric:load_conditions 移除：原版进度会引用配方 ID，ID 缺失时注册表加载失败，世界无法打开。
+  // 因此保留 ID，换成材料为空标签、永远匹配不上的配方。
+  function disabledRecipeJson(tagRef) {
+    return { type: 'minecraft:crafting_shapeless', ingredients: [tagRef], result: { id: 'minecraft:stone' } };
+  }
   function modifyRecipeJson(orig, entry) {
     var obj = JSON.parse(JSON.stringify(orig || {}));
-    if ((entry.action || 'disable') === 'disable') {
-      var out = { 'fabric:load_conditions': [{ condition: 'fabric:false' }] };
-      Object.keys(obj).forEach(function (k) { out[k] = obj[k]; });
-      return out;
-    }
     if (entry.setResult && obj.result && typeof obj.result === 'object') {
       obj.result.id = entry.resultId;
       if (entry.resultCount !== '' && entry.resultCount !== undefined && entry.resultCount !== null) {
@@ -5248,7 +5248,9 @@ input[type="file"] { color: var(--mc-dim); font-family: var(--font-body); font-s
       vanillaRecipes.forEach(function (vr) {
         var origRecipe = ext.recipes ? ext.recipes[vr.recipeId] : null;
         if (!origRecipe) return;
-        addJson('src/main/resources/data/minecraft/recipe/' + vr.recipeId + '.json', modifyRecipeJson(origRecipe, vr));
+        var disabled = vr.action === 'disable';
+        if (disabled) addJson('src/main/resources/data/' + ns + '/tags/item/disabled_recipe.json', { values: [] });
+        addJson('src/main/resources/data/minecraft/recipe/' + vr.recipeId + '.json', disabled ? disabledRecipeJson('#' + ns + ':disabled_recipe') : modifyRecipeJson(origRecipe, vr));
       });
       chestLoot.forEach(function (cl) {
         var origChest = ext.chests ? ext.chests[cl.table] : null;
@@ -12273,7 +12275,7 @@ window.VANILLA_EXTRA = {"recipes":{"acacia_boat":{"type":"minecraft:crafting_sha
       selectField('操作', vr, 'action', [{ value: 'disable', label: '禁用配方（不再加载）' }, { value: 'modify', label: '修改配方（产物 / 原料）' }], { onChange: function () { renderVanilla(); refreshStructure(); } })));
     body.appendChild(infoEl);
     if (vr.action === 'disable') {
-      body.appendChild(h('div', { class: 'note gold', text: '禁用：生成 data/minecraft/recipe/' + (rKey || '<配方ID>') + '.json，并写入 fabric:load_conditions = fabric:false，配方加载时会被跳过，工作台等界面不再显示该配方。' }));
+      body.appendChild(h('div', { class: 'note gold', text: '禁用：生成 data/minecraft/recipe/' + (rKey || '<配方ID>') + '.json，保留配方 ID，但材料换成空标签，永远匹配不上，工作台等界面不再显示该配方。' }));
     } else {
       body.appendChild(h('div', { class: 'subhead', text: '修改产物' }));
       body.appendChild(checkRow('替换产物 ID 与数量', vr, 'setResult', { noPad: true, onChange: function () { renderVanilla(); refreshStructure(); } }));

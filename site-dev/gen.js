@@ -611,13 +611,13 @@
       });
     }
   }
+  // 禁用的配方不能用 fabric:load_conditions 移除：原版进度会引用配方 ID，ID 缺失时注册表加载失败，世界无法打开。
+  // 因此保留 ID，换成材料为空标签、永远匹配不上的配方。
+  function disabledRecipeJson(tagRef) {
+    return { type: 'minecraft:crafting_shapeless', ingredients: [tagRef], result: { id: 'minecraft:stone' } };
+  }
   function modifyRecipeJson(orig, entry) {
     var obj = JSON.parse(JSON.stringify(orig || {}));
-    if ((entry.action || 'disable') === 'disable') {
-      var out = { 'fabric:load_conditions': [{ condition: 'fabric:false' }] };
-      Object.keys(obj).forEach(function (k) { out[k] = obj[k]; });
-      return out;
-    }
     if (entry.setResult && obj.result && typeof obj.result === 'object') {
       obj.result.id = entry.resultId;
       if (entry.resultCount !== '' && entry.resultCount !== undefined && entry.resultCount !== null) {
@@ -2521,7 +2521,9 @@
       vanillaRecipes.forEach(function (vr) {
         var origRecipe = ext.recipes ? ext.recipes[vr.recipeId] : null;
         if (!origRecipe) return;
-        addJson('src/main/resources/data/minecraft/recipe/' + vr.recipeId + '.json', modifyRecipeJson(origRecipe, vr));
+        var disabled = vr.action === 'disable';
+        if (disabled) addJson('src/main/resources/data/' + ns + '/tags/item/disabled_recipe.json', { values: [] });
+        addJson('src/main/resources/data/minecraft/recipe/' + vr.recipeId + '.json', disabled ? disabledRecipeJson('#' + ns + ':disabled_recipe') : modifyRecipeJson(origRecipe, vr));
       });
       chestLoot.forEach(function (cl) {
         var origChest = ext.chests ? ext.chests[cl.table] : null;

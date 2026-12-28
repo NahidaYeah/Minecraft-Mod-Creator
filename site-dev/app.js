@@ -3195,7 +3195,7 @@
       selectField('操作', vr, 'action', [{ value: 'disable', label: '禁用配方（不再加载）' }, { value: 'modify', label: '修改配方（产物 / 原料）' }], { onChange: function () { renderVanilla(); refreshStructure(); } })));
     body.appendChild(infoEl);
     if (vr.action === 'disable') {
-      body.appendChild(h('div', { class: 'note gold', text: '禁用：生成 data/minecraft/recipe/' + (rKey || '<配方ID>') + '.json，并写入 fabric:load_conditions = fabric:false，配方加载时会被跳过，工作台等界面不再显示该配方。' }));
+      body.appendChild(h('div', { class: 'note gold', text: '禁用：生成 data/minecraft/recipe/' + (rKey || '<配方ID>') + '.json，保留配方 ID，但材料换成空标签，永远匹配不上，工作台等界面不再显示该配方。' }));
     } else {
       body.appendChild(h('div', { class: 'subhead', text: '修改产物' }));
       body.appendChild(checkRow('替换产物 ID 与数量', vr, 'setResult', { noPad: true, onChange: function () { renderVanilla(); refreshStructure(); } }));
