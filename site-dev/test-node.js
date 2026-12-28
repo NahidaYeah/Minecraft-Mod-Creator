@@ -7,7 +7,7 @@ const gen = require('./gen.js');
 
 const ROOT = path.resolve(__dirname, '..');
 const WRAP = path.join(ROOT, 'tools', 'wrapgen');
-const MC = path.join(ROOT, 'tools', 'mc264');
+const MC = process.env.MC264_DIR ? path.resolve(process.env.MC264_DIR) : path.join(ROOT, 'tools', 'mc264');
 
 const wrapper = {
   gradlew: fs.readFileSync(path.join(WRAP, 'gradlew'), 'utf8'),
@@ -149,13 +149,21 @@ function writeTree(dir, files) {
 }
 
 function patchForLocalBuild(dir, ns) {
+  const loaderJar = path.join(MC, 'fabric-loader-0.20.1.jar');
+  const fapiDir = path.join(MC, 'fapi264', 'META-INF', 'jars');
+  const localSettings = path.join(ROOT, 'tools', 'test264', 'settings.gradle');
+  // Only patch to local offline jars when a local cache is present; otherwise keep the standard online Gradle project.
+  if (!fs.existsSync(loaderJar) || !fs.existsSync(fapiDir) || !fs.existsSync(localSettings)) {
+    console.log('Local Fabric jar cache / tools/test264 not found; keeping standard online Gradle project.');
+    return;
+  }
   let bg = fs.readFileSync(path.join(dir, 'build.gradle'), 'utf8');
   bg = bg.replace('implementation "net.fabricmc:fabric-loader:${project.loader_version}"', 'implementation files("' + MC.replace(/\\/g, '/') + '/fabric-loader-0.20.1.jar")');
   bg = bg.replace('implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"', 'implementation fileTree(dir: "' + MC.replace(/\\/g, '/') + '/fapi264/META-INF/jars", include: "*.jar")');
   fs.writeFileSync(path.join(dir, 'build.gradle'), bg, 'utf8');
   fs.appendFileSync(path.join(dir, 'gradle.properties'),
-    '\nsystemProp.org.gradle.internal.http.connectionTimeout=180000\nsystemProp.org.gradle.internal.http.socketTimeout=180000\norg.gradle.java.installations.paths=C:/Users/Li Guanyu/.jdks/jdk-25.0.5+8\n');
-  const settings = fs.readFileSync(path.join(ROOT, 'tools', 'test264', 'settings.gradle'), 'utf8').replace('rootProject.name = "test264"', 'rootProject.name = "' + ns + '"');
+    '\nsystemProp.org.gradle.internal.http.connectionTimeout=180000\nsystemProp.org.gradle.internal.http.socketTimeout=180000\n');
+  const settings = fs.readFileSync(localSettings, 'utf8').replace('rootProject.name = "test264"', 'rootProject.name = "' + ns + '"');
   fs.writeFileSync(path.join(dir, 'settings.gradle'), settings, 'utf8');
 }
 

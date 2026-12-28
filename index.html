@@ -3379,6 +3379,12 @@ input[type="file"] { color: var(--mc-dim); font-family: var(--font-body); font-s
     if (!mod.name || !String(mod.name).trim()) errors.push('请填写模组名称');
     if (!mod.version || !/^[0-9A-Za-z][0-9A-Za-z._+-]*$/.test(String(mod.version))) errors.push('模组版本格式无效（例如 1.0.0）');
     if (!mod.package || !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(mod.package)) errors.push('Java 包名格式无效（例如 com.example.mymod）');
+    else {
+      var pkgSegs = String(mod.package).split('.');
+      for (var pi = 0; pi < pkgSegs.length; pi++) {
+        if (JAVA_KEYWORDS[pkgSegs[pi]]) { errors.push('Java 包名不能包含 Java 关键字: ' + pkgSegs[pi]); break; }
+      }
+    }
     if (mod.icon && !hasBytes(mod.icon)) errors.push('模组图标必须为 PNG 文件');
 
     var items = config.items || [];
@@ -4385,13 +4391,6 @@ input[type="file"] { color: var(--mc-dim); font-family: var(--font-body); font-s
       '    implementation "net.fabricmc:fabric-loader:${project.loader_version}"\n' +
       '    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"\n' +
       '}\n\n' +
-      'processResources {\n' +
-      '    def version = project.version\n' +
-      '    inputs.property "version", version\n\n' +
-      '    filesMatching("fabric.mod.json") {\n' +
-      '        expand "version": version\n' +
-      '    }\n' +
-      '}\n\n' +
       'tasks.withType(JavaCompile).configureEach {\n' +
       '    it.options.release = 25\n' +
       '}\n\n' +
@@ -4597,7 +4596,7 @@ input[type="file"] { color: var(--mc-dim); font-family: var(--font-body); font-s
     var fmj = {
       schemaVersion: 1,
       id: ns,
-      version: '${version}',
+      version: modVersion,
       name: modName,
       description: description,
       authors: authors,
@@ -12285,7 +12284,7 @@ window.VANILLA_EXTRA = {"recipes":{"acacia_boat":{"type":"minecraft:crafting_sha
     paintInfo();
     body.appendChild(h('div', { class: 'grid2' },
       textField('原版配方 ID', vr, 'recipeId', { list: 'dl-vanilla-recipes', placeholder: 'minecraft:bread', hint: '从候选列表选择或输入完整配方 ID；支持工作台合成、熔炼、切石、锻造、酿造等全部原版配方。', onInput: function () { paintInfo(); } }),
-      selectField('操作', vr, 'action', [{ value: 'disable', label: '禁用配方（不再加载）' }, { value: 'modify', label: '修改配方（产物 / 原料）' }], { onChange: function () { renderVanilla(); refreshStructure(); } })));
+      selectField('操作', vr, 'action', [{ value: 'disable', label: '禁用配方（无法合成）' }, { value: 'modify', label: '修改配方（产物 / 原料）' }], { onChange: function () { renderVanilla(); refreshStructure(); } })));
     body.appendChild(infoEl);
     if (vr.action === 'disable') {
       body.appendChild(h('div', { class: 'note gold', text: '禁用：生成 data/minecraft/recipe/' + (rKey || '<配方ID>') + '.json，保留配方 ID，但材料换成空标签，永远匹配不上，工作台等界面不再显示该配方。' }));

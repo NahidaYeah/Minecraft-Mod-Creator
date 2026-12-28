@@ -652,6 +652,12 @@
     if (!mod.name || !String(mod.name).trim()) errors.push('请填写模组名称');
     if (!mod.version || !/^[0-9A-Za-z][0-9A-Za-z._+-]*$/.test(String(mod.version))) errors.push('模组版本格式无效（例如 1.0.0）');
     if (!mod.package || !/^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$/.test(mod.package)) errors.push('Java 包名格式无效（例如 com.example.mymod）');
+    else {
+      var pkgSegs = String(mod.package).split('.');
+      for (var pi = 0; pi < pkgSegs.length; pi++) {
+        if (JAVA_KEYWORDS[pkgSegs[pi]]) { errors.push('Java 包名不能包含 Java 关键字: ' + pkgSegs[pi]); break; }
+      }
+    }
     if (mod.icon && !hasBytes(mod.icon)) errors.push('模组图标必须为 PNG 文件');
 
     var items = config.items || [];
@@ -1658,13 +1664,6 @@
       '    implementation "net.fabricmc:fabric-loader:${project.loader_version}"\n' +
       '    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"\n' +
       '}\n\n' +
-      'processResources {\n' +
-      '    def version = project.version\n' +
-      '    inputs.property "version", version\n\n' +
-      '    filesMatching("fabric.mod.json") {\n' +
-      '        expand "version": version\n' +
-      '    }\n' +
-      '}\n\n' +
       'tasks.withType(JavaCompile).configureEach {\n' +
       '    it.options.release = 25\n' +
       '}\n\n' +
@@ -1870,7 +1869,7 @@
     var fmj = {
       schemaVersion: 1,
       id: ns,
-      version: '${version}',
+      version: modVersion,
       name: modName,
       description: description,
       authors: authors,

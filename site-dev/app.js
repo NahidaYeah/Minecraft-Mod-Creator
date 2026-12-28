@@ -3193,7 +3193,7 @@
     paintInfo();
     body.appendChild(h('div', { class: 'grid2' },
       textField('原版配方 ID', vr, 'recipeId', { list: 'dl-vanilla-recipes', placeholder: 'minecraft:bread', hint: '从候选列表选择或输入完整配方 ID；支持工作台合成、熔炼、切石、锻造、酿造等全部原版配方。', onInput: function () { paintInfo(); } }),
-      selectField('操作', vr, 'action', [{ value: 'disable', label: '禁用配方（不再加载）' }, { value: 'modify', label: '修改配方（产物 / 原料）' }], { onChange: function () { renderVanilla(); refreshStructure(); } })));
+      selectField('操作', vr, 'action', [{ value: 'disable', label: '禁用配方（无法合成）' }, { value: 'modify', label: '修改配方（产物 / 原料）' }], { onChange: function () { renderVanilla(); refreshStructure(); } })));
     body.appendChild(infoEl);
     if (vr.action === 'disable') {
       body.appendChild(h('div', { class: 'note gold', text: '禁用：生成 data/minecraft/recipe/' + (rKey || '<配方ID>') + '.json，保留配方 ID，但材料换成空标签，永远匹配不上，工作台等界面不再显示该配方。' }));
