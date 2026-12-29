@@ -1756,18 +1756,47 @@
 
   // ---------------------------------------------------------------- sections & counts
   var SECTIONS = [
-    { id: 'info', num: '01', label: '模组信息' },
-    { id: 'version', num: '02', label: '游戏版本' },
-    { id: 'items', num: '03', label: '物品', count: function () { return S.items.length; } },
-    { id: 'blocks', num: '04', label: '方块', count: function () { return S.blocks.length; } },
-    { id: 'recipes', num: '05', label: '配方', count: function () { return S.recipes.length; } },
-    { id: 'mobs', num: '06', label: '生物', count: function () { return S.mobs.length; } },
-    { id: 'special', num: '07', label: '特殊方块', count: function () { return specialCount(); } },
-    { id: 'mixins', num: '08', label: '原版 Mixin', count: function () { return enabledMixinCount(); } },
-    { id: 'vanilla', num: '09', label: '原版改造', count: function () { return vanillaCount(); } },
-    { id: 'models', num: '10', label: '模型覆盖', count: function () { return S.customModels.length; } },
-    { id: 'export', num: '11', label: '生成导出' }
+    { id: 'info', num: '01', label: '模组信息', group: 'project' },
+    { id: 'items', num: '02', label: '物品', group: 'content', count: function () { return S.items.length; } },
+    { id: 'blocks', num: '03', label: '方块', group: 'content', count: function () { return S.blocks.length; } },
+    { id: 'special', num: '04', label: '功能方块', group: 'content', count: function () { return specialCount(); }, title: specialCountTitle },
+    { id: 'recipes', num: '05', label: '配方', group: 'content', count: function () { return S.recipes.length; } },
+    { id: 'mobs', num: '06', label: '生物', group: 'content', count: function () { return S.mobs.length; } },
+    { id: 'vanilla', num: '07', label: '原版改造', group: 'vanilla', count: function () { return vanillaCount() + enabledMixinCount(); }, title: vanillaCountTitle },
+    { id: 'models', num: '08', label: '模型覆盖', group: 'resources', count: function () { return S.customModels.length; } },
+    { id: 'export', num: '09', label: '生成导出', group: 'export' }
   ];
+  var NAV_GROUP_LABELS = { project: '工程', content: '模组内容', vanilla: '原版调整', resources: '资源与外观' };
+  function specialParts() {
+    var parts = [];
+    if (S.container) parts.push('容器 1');
+    var crafters = S.crafters || [];
+    var craftingN = crafters.filter(function (c) { return c.kind !== 'furnace'; }).length;
+    var furnaceN = crafters.length - craftingN;
+    if (craftingN) parts.push('合成台 ' + craftingN);
+    if (furnaceN) parts.push('熔炉 ' + furnaceN);
+    if (S.redstone) parts.push('红石 1');
+    if (S.crop) parts.push('作物 1');
+    if (S.altar) parts.push('祭坛 1');
+    if ((S.rituals || []).length) parts.push('仪式 ' + S.rituals.length);
+    return parts;
+  }
+  function specialCountTitle() {
+    var parts = specialParts();
+    return parts.length ? parts.join(' · ') : '尚未添加功能方块';
+  }
+  function vanillaParts() {
+    var parts = [];
+    if ((S.vanillaMobs || []).length) parts.push('原版生物 ' + S.vanillaMobs.length);
+    if ((S.vanillaRecipes || []).length) parts.push('原版配方 ' + S.vanillaRecipes.length);
+    if ((S.chestLoot || []).length) parts.push('战利品箱 ' + S.chestLoot.length);
+    if (enabledMixinCount()) parts.push('Mixin 规则 ' + enabledMixinCount());
+    return parts;
+  }
+  function vanillaCountTitle() {
+    var parts = vanillaParts();
+    return parts.length ? parts.join(' · ') : '尚未配置原版改造';
+  }
   function specialCount() { return [S.container, S.redstone, S.crop, S.altar].filter(Boolean).length + (S.crafters || []).length + (S.rituals || []).length; }
   function enabledMixinCount() {
     var n = 0;
@@ -3020,6 +3049,33 @@
     { value: 'replace', label: '完全替换原版战利品' }
   ];
   var vanillaMobListEl = null, vanillaRecipeListEl = null, chestLootListEl = null;
+  var vanillaTab = 'mobs', vanillaPanels = {}, vanillaTabBtns = {}, vanillaTabCountEls = {};
+  function vanillaTabCount(id) {
+    if (id === 'mobs') return (S.vanillaMobs || []).length;
+    if (id === 'recipes') return (S.vanillaRecipes || []).length;
+    if (id === 'chests') return (S.chestLoot || []).length;
+    return enabledMixinCount();
+  }
+  function setVanillaTab(id) {
+    if (!vanillaPanels[id]) return;
+    vanillaTab = id;
+    Object.keys(vanillaPanels).forEach(function (k) { vanillaPanels[k].hidden = k !== id; });
+    Object.keys(vanillaTabBtns).forEach(function (k) {
+      var b = vanillaTabBtns[k];
+      var on = k === id;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+  function updateVanillaTabCounts() {
+    Object.keys(vanillaTabCountEls).forEach(function (k) {
+      var el = vanillaTabCountEls[k];
+      if (!el) return;
+      var n = vanillaTabCount(k);
+      el.textContent = String(n);
+      el.classList.toggle('has', n > 0);
+    });
+  }
 
   function appendLootDropsEditor(box, drops, opts) {
     opts = opts || {};
@@ -3105,6 +3161,7 @@
     return normalizeChestLoot({ _key: nk(), table: pick, mode: 'edit', removeItems: [], drops: [] });
   }
   function addVanillaMob() {
+    setVanillaTab('mobs');
     var vm = newVanillaMob();
     S.vanillaMobs.push(vm); openCards[vm._key] = true;
     renderVanilla(); refreshStructure();
@@ -3112,6 +3169,7 @@
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function addVanillaRecipe() {
+    setVanillaTab('recipes');
     var vr = newVanillaRecipe();
     S.vanillaRecipes.push(vr); openCards[vr._key] = true;
     renderVanilla(); refreshStructure();
@@ -3119,6 +3177,7 @@
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
   function addChestLoot() {
+    setVanillaTab('chests');
     var cl = newChestLoot();
     S.chestLoot.push(cl); openCards[cl._key] = true;
     renderVanilla(); refreshStructure();
@@ -4127,7 +4186,7 @@
       var blockTotal = S.blocks.length + specialCount();
       var stats = [
         ['物品', S.items.length], ['方块', blockTotal], ['配方', S.recipes.length],
-        ['生物', S.mobs.length], ['特殊方块', specialCount()], ['工程文件', files ? Object.keys(files).length : '—']
+        ['生物', S.mobs.length], ['功能方块', specialCount()], ['工程文件', files ? Object.keys(files).length : '—']
       ];
       stats.forEach(function (st) {
         pv.stats.appendChild(h('div', { class: 'pv-stat' }, h('b', { text: String(st[1]) }), h('span', { text: st[0] })));
@@ -4646,7 +4705,17 @@
       modVersion: String(S.mod.version || '').trim() || '1.0.0',
       modDesc: String(S.mod.description || '').slice(0, 180),
       icon: icon,
-      counts: { items: S.items.length, blocks: S.blocks.length, naturalBlocks: S.blocks.filter(function (b) { return b.naturalGeneration && b.naturalGeneration.enabled; }).length, recipes: S.recipes.length, mobs: S.mobs.length, special: specialCount(), mixins: enabledMixinCount(), vanilla: vanillaCount(), models: S.customModels.length },
+      counts: {
+        items: S.items.length, blocks: S.blocks.length, naturalBlocks: S.blocks.filter(function (b) { return b.naturalGeneration && b.naturalGeneration.enabled; }).length,
+        recipes: S.recipes.length, mobs: S.mobs.length, special: specialCount(),
+        container: S.container ? 1 : 0, redstone: S.redstone ? 1 : 0, crop: S.crop ? 1 : 0, altar: S.altar ? 1 : 0,
+        craftingStations: (S.crafters || []).filter(function (c) { return c.kind !== 'furnace'; }).length,
+        furnaces: (S.crafters || []).filter(function (c) { return c.kind === 'furnace'; }).length,
+        rituals: (S.rituals || []).length,
+        mixins: enabledMixinCount(), vanilla: vanillaCount(),
+        vanillaMobs: (S.vanillaMobs || []).length, vanillaRecipes: (S.vanillaRecipes || []).length, chestLoot: (S.chestLoot || []).length,
+        models: S.customModels.length
+      },
       errors: (lastErrors || []).length,
       lastView: view
     };
@@ -4907,31 +4976,31 @@
     buildModInfoForm(infoBodyEl);
   }
 
-  function buildVersionSection() {
-    var sec = sectionShell('version', '02', '游戏版本与加载器', '当前仅开放经过编译验证的 Minecraft Java 26.4 + Fabric 工具链；其他版本选项保留展示但已锁定。');
-    var body = h('div');
+  function buildVersionInfoBlock() {
+    var wrap = h('div', { class: 'info-env-block' });
+    wrap.appendChild(h('div', { class: 'subhead', style: 'margin-top:22px', text: '游戏版本与加载器' }));
     var mcSel = h('select', {}, h('option', { value: '26.4', text: '26.4（当前支持 · 已编译验证）', selected: true }));
     [['1.21.4', '1.21.4（暂不支持）'], ['1.21.1', '1.21.1（暂不支持）'], ['1.20.1', '1.20.1（暂不支持）']].forEach(function (o) { mcSel.appendChild(h('option', { value: o[0], text: o[1], disabled: true })); });
     var loadSel = h('select', {}, h('option', { value: 'fabric', text: 'Fabric（当前支持 · 已编译验证）', selected: true }));
     [['neoforge', 'NeoForge（暂不支持）'], ['forge', 'Forge（暂不支持）']].forEach(function (o) { loadSel.appendChild(h('option', { value: o[0], text: o[1], disabled: true })); });
-    body.appendChild(h('div', { class: 'grid2', style: 'max-width:620px' },
+    wrap.appendChild(h('div', { class: 'note', text: '当前仅开放经过编译验证的 Minecraft Java 26.4 + Fabric 工具链；其他版本选项保留展示但已锁定。' }));
+    wrap.appendChild(h('div', { class: 'grid2', style: 'max-width:620px;margin-top:10px' },
       h('div', { class: 'field' }, h('label', { class: 'lbl' }, 'Minecraft 版本'), mcSel, h('div', { class: 'hint', text: '当前生成器仅针对 26.4 的类名与数据格式进行模板生成' })),
       h('div', { class: 'field' }, h('label', { class: 'lbl' }, '模组加载器'), loadSel, h('div', { class: 'hint', text: 'Fabric Loom 工具链 + fabric.mod.json' }))));
-    body.appendChild(h('div', { class: 'version-grid' },
+    wrap.appendChild(h('div', { class: 'version-grid' },
       h('div', { class: 'ver-item' }, h('div', { class: 'ver-k' }, 'MINECRAFT'), h('div', { class: 'ver-v' }, '26.4')),
       h('div', { class: 'ver-item' }, h('div', { class: 'ver-k' }, 'FABRIC LOADER'), h('div', { class: 'ver-v' }, '0.20.1')),
       h('div', { class: 'ver-item' }, h('div', { class: 'ver-k' }, 'FABRIC API'), h('div', { class: 'ver-v' }, '0.169.4+26.4')),
       h('div', { class: 'ver-item' }, h('div', { class: 'ver-k' }, 'FABRIC LOOM'), h('div', { class: 'ver-v' }, '1.20.2')),
       h('div', { class: 'ver-item' }, h('div', { class: 'ver-k' }, 'GRADLE'), h('div', { class: 'ver-v' }, '9.9.4（含 Wrapper）')),
       h('div', { class: 'ver-item' }, h('div', { class: 'ver-k' }, 'JAVA'), h('div', { class: 'ver-v' }, '25'))));
-    body.appendChild(h('div', { class: 'note', html: '生成的工程自带 <b>Gradle Wrapper</b>（gradlew / gradlew.bat / gradle-wrapper.jar / properties）与<b>一键构建脚本</b>（build-jar.bat / build-jar.command / build-jar.sh）：解压后运行一键脚本会先检查 <b>JDK 25</b>，再自动下载 Gradle 9.9.4 并构建出可安装的 JAR（复制到 output/）；也可以手动运行 gradlew.bat build。所有 Java 模板均已用 Loom 1.20.2 对 Minecraft 26.4 实际编译通过。' }));
-    sec.appendChild(body);
-    return sec;
+    wrap.appendChild(h('div', { class: 'note', html: '生成的工程自带 <b>Gradle Wrapper</b>（gradlew / gradlew.bat / gradle-wrapper.jar / properties）与<b>一键构建脚本</b>（build-jar.bat / build-jar.command / build-jar.sh）：解压后运行一键脚本会先检查 <b>JDK 25</b>，再自动下载 Gradle 9.9.4 并构建出可安装的 JAR（复制到 output/）；也可以手动运行 gradlew.bat build。所有 Java 模板均已用 Loom 1.20.2 对 Minecraft 26.4 实际编译通过。' }));
+    return wrap;
   }
 
   function buildItemsSection() {
     var addBtn = h('button', { class: 'btn primary small', type: 'button', text: '+ 添加物品', onclick: function () { addItem(); } });
-    var sec = sectionShell('items', '03', '物品', '基础物品、食物（含状态效果）、工具/武器、盔甲。材质需自行上传 PNG，建议 16×16 或 32×32 像素贴图。', addBtn);
+    var sec = sectionShell('items', '02', '物品', '基础物品、食物（含状态效果）、工具/武器、盔甲。材质需自行上传 PNG，建议 16×16 或 32×32 像素贴图。', addBtn);
     itemListEl = h('div', { class: 'card-list' });
     sec.appendChild(itemListEl);
     renderItems();
@@ -4940,7 +5009,7 @@
 
   function buildBlocksSection() {
     var addBtn = h('button', { class: 'btn primary small', type: 'button', text: '+ 添加方块', onclick: function () { addBlock(); } });
-    var sec = sectionShell('blocks', '04', '方块', '支持完整立方体、十字花草、台阶、楼梯；可设置硬度、抗爆、音效、亮度、工具需求与掉落表。', addBtn);
+    var sec = sectionShell('blocks', '03', '方块', '支持完整立方体、十字花草、台阶、楼梯；可设置硬度、抗爆、音效、亮度、工具需求与掉落表。', addBtn);
     blockListEl = h('div', { class: 'card-list' });
     sec.appendChild(blockListEl);
     renderBlocks();
@@ -4966,37 +5035,66 @@
   }
 
   function buildSpecialSection() {
-    var sec = sectionShell('special', '07', '特殊功能方块', '容器、红石、作物、多方块祭坛、自定义合成台 / 熔炉与生物召唤仪式：每一项都是独立开关的简单功能方块，不启用则不会生成对应代码。');
+    var sec = sectionShell('special', '04', '功能方块', '容器、红石、作物、多方块祭坛、自定义合成台 / 熔炉与生物召唤仪式：每一项都是独立开关的功能方块或多方块结构，不启用则不会生成对应代码。');
     specialListEl = h('div', { class: 'card-list' });
     sec.appendChild(specialListEl);
     renderSpecial();
     return sec;
   }
 
-  function buildMixinsSection() {
-    var sec = sectionShell('mixins', '08', '原版行为 / 属性 Mixin 预设', '通过三个固定预设修改原版行为，每个预设生成独立的 Mixin 类并自动写入 mixin 配置，不支持任意自定义 Mixin 代码。');
-    mixinRootEl = h('div', { class: 'card-list' });
-    sec.appendChild(mixinRootEl);
-    renderMixins();
-    return sec;
-  }
-
   function buildVanillaSection() {
-    var sec = sectionShell('vanilla', '09', '原版改造（生物 / 配方 / 战利品箱）', '不写 Java 也能改写原版内容：修改原版生物的生命值、行为、变种与掉落物；禁用或修改任意原版合成 / 加工配方；移除、追加或替换原版箱子战利品。全部通过数据覆盖与少量事件 / Mixin 实现，支持 MC 26.4 的 91 种原版生物、2107 个原版配方与 58 个战利品箱。');
-    function group(title, btnText, btnTitle, fn) {
-      var listEl = h('div', { class: 'card-list' });
-      var head = h('div', { class: 'subhead', style: 'margin-top:18px;justify-content:space-between' },
+    var sec = sectionShell('vanilla', '07', '原版改造', '按分类调整原版内容：原版生物 / 原版配方 / 战利品箱 / Mixin 规则。不写 Java 也能修改原版生物的生命值、行为、变种与掉落物；禁用或修改任意原版合成 / 加工配方；移除、追加或替换原版箱子战利品；或通过固定 Mixin 预设调整原版行为与属性。支持 MC 26.4 的 91 种原版生物、2107 个原版配方与 58 个战利品箱。');
+    var tabDefs = [['mobs', '原版生物'], ['recipes', '原版配方'], ['chests', '战利品箱'], ['mixins', 'Mixin 规则']];
+    var tabBar = h('div', { class: 'subtab-bar', role: 'tablist', 'aria-label': '原版改造分类' });
+    tabDefs.forEach(function (td) {
+      var id = td[0];
+      var cnt = h('span', { class: 'subtab-count', text: '0' });
+      vanillaTabCountEls[id] = cnt;
+      var btn = h('button', { class: 'subtab', type: 'button', role: 'tab', id: 'vanilla-tab-' + id, 'aria-selected': 'false', 'aria-controls': 'vanilla-panel-' + id }, h('span', { text: td[1] }), cnt);
+      btn.addEventListener('click', function () { setVanillaTab(id); });
+      vanillaTabBtns[id] = btn;
+      tabBar.appendChild(btn);
+    });
+    sec.appendChild(tabBar);
+    sec.appendChild(h('div', { class: 'note', text: '原版覆盖只影响本模组加载后的游戏：不会改动原版 JAR，其他数据包仍可覆盖；每个条目独立生效，未配置的条目不会生成任何文件或代码。' }));
+
+    function panel(id) {
+      var p = h('div', { class: 'vanilla-panel', id: 'vanilla-panel-' + id, role: 'tabpanel', 'aria-labelledby': 'vanilla-tab-' + id, hidden: true });
+      vanillaPanels[id] = p;
+      sec.appendChild(p);
+      return p;
+    }
+    function groupHead(title, btnText, btnTitle, fn) {
+      return h('div', { class: 'subhead', style: 'justify-content:space-between' },
         h('span', { text: title }),
         h('button', { class: 'btn small', type: 'button', style: 'padding:2px 10px;font-size:11px', text: btnText, title: btnTitle, onclick: fn }));
-      sec.appendChild(head);
-      sec.appendChild(listEl);
-      return listEl;
     }
-    sec.appendChild(h('div', { class: 'note', text: '原版覆盖只影响本模组加载后的游戏：不会改动原版 JAR，其他数据包仍可覆盖；每个条目独立生效，未配置的条目不会生成任何文件或代码。' }));
-    vanillaMobListEl = group('原版生物：行为 / 生命值 / 变种 / 掉落物', '+ 添加原版生物修改', '添加一个原版生物修改条目', function () { addVanillaMob(); });
-    vanillaRecipeListEl = group('原版配方：禁用 / 修改产物 / 替换原料', '+ 添加原版配方修改', '添加一个原版配方修改条目', function () { addVanillaRecipe(); });
-    chestLootListEl = group('战利品箱：移除 / 追加 / 完全替换', '+ 添加战利品箱修改', '添加一个战利品箱修改条目', function () { addChestLoot(); });
+
+    var mobPanel = panel('mobs');
+    mobPanel.appendChild(groupHead('原版生物：行为 / 生命值 / 变种 / 掉落物', '+ 添加原版生物修改', '添加一个原版生物修改条目', function () { addVanillaMob(); }));
+    vanillaMobListEl = h('div', { class: 'card-list' });
+    mobPanel.appendChild(vanillaMobListEl);
+
+    var recipePanel = panel('recipes');
+    recipePanel.appendChild(groupHead('原版配方：禁用 / 修改产物 / 替换原料', '+ 添加原版配方修改', '添加一个原版配方修改条目', function () { addVanillaRecipe(); }));
+    vanillaRecipeListEl = h('div', { class: 'card-list' });
+    recipePanel.appendChild(vanillaRecipeListEl);
+
+    var chestPanel = panel('chests');
+    chestPanel.appendChild(groupHead('战利品箱：移除 / 追加 / 完全替换', '+ 添加战利品箱修改', '添加一个战利品箱修改条目', function () { addChestLoot(); }));
+    chestLootListEl = h('div', { class: 'card-list' });
+    chestPanel.appendChild(chestLootListEl);
+
+    var mixinPanel = panel('mixins');
+    mixinPanel.appendChild(h('div', { class: 'note', text: '通过三个固定预设修改原版行为，每个预设生成独立的 Mixin 类并自动写入 mixin 配置，不支持任意自定义 Mixin 代码。' }));
+    mixinPanel.appendChild(h('div', { class: 'subhead', text: '原版行为 / 属性 Mixin 预设' }));
+    mixinRootEl = h('div', { class: 'card-list' });
+    mixinPanel.appendChild(mixinRootEl);
+    renderMixins();
+
     renderVanilla();
+    updateVanillaTabCounts();
+    setVanillaTab('mobs');
     return sec;
   }
 
@@ -5018,7 +5116,7 @@
       fileInput.value = '';
     });
     var uploadBtn = h('button', { class: 'btn small ghost', type: 'button', text: '上传 JSON 文件', onclick: function () { fileInput.click(); } });
-    var sec = sectionShell('models', '10', '自定义模型覆盖（可选）', '默认会根据你上传的材质自动生成标准物品 / 方块模型；只有需要自定义模型结构时才在这里覆盖对应模型 JSON。实体模型不支持上传，统一使用内置人形 / 方块模板。', h('div', { class: 'inline-row' }, uploadBtn, addBtn));
+    var sec = sectionShell('models', '08', '自定义模型覆盖（可选）', '默认会根据你上传的材质自动生成标准物品 / 方块模型；只有需要自定义模型结构时才在这里覆盖对应模型 JSON。实体模型不支持上传，统一使用内置人形 / 方块模板。', h('div', { class: 'inline-row' }, uploadBtn, addBtn));
     sec.appendChild(fileInput);
     modelListEl = h('div', { class: 'card-list' });
     sec.appendChild(modelListEl);
@@ -5027,7 +5125,7 @@
   }
 
   function buildExportSection() {
-    var sec = sectionShell('export', '11', '生成与导出完整模组工程', '一键下载完整工程 ZIP：包含 Gradle Wrapper、模组源码、资源文件、数据文件、Mixin 配置与一键构建脚本，解压后用 JDK 25 即可自动构建出可安装的 JAR。');
+    var sec = sectionShell('export', '09', '生成与导出完整模组工程', '一键下载完整工程 ZIP：包含 Gradle Wrapper、模组源码、资源文件、数据文件、Mixin 配置与一键构建脚本，解压后用 JDK 25 即可自动构建出可安装的 JAR。');
     var body = h('div');
     exportSummaryEl = h('div', { class: 'note green' });
     body.appendChild(exportSummaryEl);
@@ -5048,15 +5146,13 @@
 
   // ---------------------------------------------------------------- new-mod home screen & view switching
   var HOME_FEATURES = {
-    info: '名称、版本、作者与图标',
-    version: '锁定 MC 26.4 + Fabric 工具链',
+    info: '名称、版本、作者、图标与运行环境',
     items: '基础 / 食物 / 工具 / 盔甲',
     blocks: '立方体 / 十字 / 台阶 / 楼梯',
+    special: '容器 / 红石 / 作物 / 祭坛 / 合成台 / 仪式',
     recipes: '有序 3×3、加工配方与自定义合成台 / 熔炉',
     mobs: '人形 / 方块生物，敌对 / 中立 / 被动',
-    special: '容器 / 红石 / 作物 / 祭坛 / 合成台 / 仪式',
-    mixins: '三种原版行为预设',
-    vanilla: '原版生物 / 配方 / 战利品箱 / 方块自然生成',
+    vanilla: '原版生物 / 配方 / 战利品箱 / Mixin 规则',
     models: '用 JSON 覆盖自动模型',
     export: '下载含 Gradle Wrapper 与一键构建脚本的 ZIP'
   };
@@ -5110,7 +5206,7 @@
           hubStatsEl)),
       projectsPanel,
       h('div', { class: 'hub-foot-note' },
-        h('span', { html: '<b>下一步：</b>新建或打开模组后，在左侧分页中依次配置物品、方块、配方、生物、特殊方块、Mixin 与模型覆盖，右侧实时预览并导出 ZIP。' })));
+        h('span', { html: '<b>下一步：</b>新建或打开模组后，在左侧导航的「模组内容 / 原版调整 / 资源与外观」中配置物品、方块、功能方块、配方、生物、原版改造与模型覆盖，右侧实时预览并从底部导出 ZIP。' })));
   }
 
   function renderHubProjects(showLoading) {
@@ -5154,11 +5250,35 @@
     var ver = summary.modVersion || '1.0.0';
     var counts = summary.counts || {};
     var tagsBox = h('div', { class: 'project-tags' });
-    var tagDefs = [['物品', counts.items], ['方块', counts.blocks], ['特殊', counts.special], ['配方', counts.recipes], ['生物', counts.mobs], ['原版', counts.vanilla], ['Mixin', counts.mixins], ['模型', counts.models]];
+    var vanillaTotal = Number(counts.vanilla || 0) + Number(counts.mixins || 0);
+    var specialDetail = [];
+    if (counts.container !== undefined) {
+      if (counts.container) specialDetail.push('容器 1');
+      if (counts.craftingStations) specialDetail.push('合成台 ' + counts.craftingStations);
+      if (counts.furnaces) specialDetail.push('熔炉 ' + counts.furnaces);
+      if (counts.redstone) specialDetail.push('红石 1');
+      if (counts.crop) specialDetail.push('作物 1');
+      if (counts.altar) specialDetail.push('祭坛 1');
+      if (counts.rituals) specialDetail.push('仪式 ' + counts.rituals);
+    }
+    var vanillaDetail = [];
+    if (counts.vanillaMobs) vanillaDetail.push('原版生物 ' + counts.vanillaMobs);
+    if (counts.vanillaRecipes) vanillaDetail.push('原版配方 ' + counts.vanillaRecipes);
+    if (counts.chestLoot) vanillaDetail.push('战利品箱 ' + counts.chestLoot);
+    if (counts.mixins) vanillaDetail.push('Mixin 规则 ' + counts.mixins);
+    var tagDefs = [
+      ['物品', counts.items, ''],
+      ['方块', counts.blocks, ''],
+      ['功能方块', counts.special, specialDetail.length ? specialDetail.join(' · ') : '容器 / 合成台与熔炉 / 红石 / 作物 / 祭坛 / 仪式'],
+      ['配方', counts.recipes, ''],
+      ['生物', counts.mobs, ''],
+      ['原版改造', vanillaTotal, vanillaDetail.length ? vanillaDetail.join(' · ') : '原版生物 / 原版配方 / 战利品箱 / Mixin 规则'],
+      ['模型', counts.models, '']
+    ];
     var anyTag = 0;
     tagDefs.forEach(function (td) {
       var n = Number(td[1] || 0);
-      if (n > 0) { anyTag++; tagsBox.appendChild(h('span', { class: 'project-tag' }, td[0], h('b', { text: String(n) }))); }
+      if (n > 0) { anyTag++; tagsBox.appendChild(h('span', { class: 'project-tag', title: td[2] || '' }, td[0], h('b', { text: String(n) }))); }
     });
     if (!anyTag) tagsBox.appendChild(h('span', { class: 'project-tag muted', text: '空白工程' }));
 
@@ -5271,7 +5391,9 @@
         updateSidebarProject();
         loadingProject = false;
         runPreview();
-        var lastView = (opts.initialView && sectionEls[opts.initialView]) ? opts.initialView : (rec.lastView || 'items');
+        var lastView = (opts.initialView && (sectionEls[opts.initialView] || opts.initialView === 'mixins' || opts.initialView === 'version')) ? opts.initialView : (rec.lastView || 'items');
+        if (lastView === 'mixins') { setVanillaTab('mixins'); lastView = 'vanilla'; }
+        else if (lastView === 'version') lastView = 'info';
         showView(sectionEls[lastView] ? lastView : 'items');
         projectSummaries.forEach(function (s) { s._last = (s.uid === uid); });
         if (toolDataMigrated) saveCurrentProject({ silent: true });
@@ -5325,7 +5447,7 @@
         h('div', { class: 'sec-badge', text: '新' }),
         h('div', { class: 'sec-title-wrap' },
           h('h2', { text: '模组基本信息' }),
-          h('p', { text: '先确定模组 ID、名称、版本与包名；进入编辑器后仍可在「01 模组信息」分页中修改。' }))),
+          h('p', { text: '先确定模组 ID、名称、版本与包名；进入编辑器后仍可在「01 模组信息」分页中修改（游戏版本与加载器也并入该页）。' }))),
       homeFormEl,
       homeErrorsEl,
       h('div', { class: 'home-actions' }, homeCreateBtnEl, demoBtn));
@@ -5350,9 +5472,9 @@
 
     var side = h('aside', { class: 'home-side' },
       h('div', { class: 'panel home-side-panel' },
-        h('div', { class: 'home-side-title', text: '编辑器内容分页' }),
+        h('div', { class: 'home-side-title', text: '编辑器内容导航' }),
         featureList,
-        h('div', { class: 'home-side-tip', text: '每个分页只展示当前内容，通过左侧导航切换；右侧实时预览与导出在所有分页间共用。' })),
+        h('div', { class: 'home-side-tip', text: '内容按「工程 / 模组内容 / 原版调整 / 资源与外观」分组，通过左侧导航切换；生成导出固定在侧栏底部，右侧实时预览与导出在所有分页间共用。' })),
       h('div', { class: 'panel home-side-panel' },
         h('div', { class: 'home-side-title', text: '已锁定工具链' }),
         lockGrid,
@@ -5365,7 +5487,7 @@
       h('div', { class: 'home-hero' },
         h('div', { class: 'home-kicker', text: 'MINECRAFT JAVA 26.4 · FABRIC · 新建工程' }),
         h('h1', { html: '新建<span>模组</span>' }),
-        h('p', { text: '填写模组基本信息后进入编辑器。创建后会自动保存到当前浏览器，刷新页面不会丢失，随时可以回到主界面打开继续编辑。编辑器里每个内容都是独立分页——物品、方块、配方、生物、特殊方块、Mixin、模型覆盖与生成导出各占一页。' })),
+        h('p', { text: '填写模组基本信息后进入编辑器。创建后会自动保存到当前浏览器，刷新页面不会丢失，随时可以回到主界面打开继续编辑。编辑器按「工程 / 模组内容 / 原版调整 / 资源与外观」分组导航——物品、方块、功能方块、配方、生物、原版改造（含 Mixin 规则）、模型覆盖与底部固定的生成导出各占一页。' })),
       h('div', { class: 'home-grid' }, formPanel, side));
   }
 
@@ -5445,6 +5567,7 @@
     try {
       var v = localStorage.getItem('mcr:last-view');
       if (v === 'hub' || v === 'new') return v;
+      if (v === 'mixins' || v === 'version') return v;
       if (v && sectionEls[v]) return v;
     } catch (e) {}
     return '';
@@ -5497,6 +5620,8 @@
       window.scrollTo(0, 0);
       return;
     }
+    if (id === 'mixins') { setVanillaTab('mixins'); id = 'vanilla'; }
+    else if (id === 'version') id = 'info';
     if (!sectionEls[id]) return;
     var prev = currentView;
     lastSectionView = id;
@@ -5519,13 +5644,15 @@
       var n = s.count();
       el.textContent = String(n);
       el.classList.toggle('has', n > 0);
+      if (s.title) el.title = typeof s.title === 'function' ? s.title() : s.title;
     });
+    updateVanillaTabCounts();
     if (exportSummaryEl) {
       var parts = [];
       if (S.items.length) parts.push(S.items.length + ' 个物品');
       var ngCount = S.blocks.filter(function (b) { return b.naturalGeneration && b.naturalGeneration.enabled; }).length;
       if (S.blocks.length) parts.push(S.blocks.length + ' 个普通方块' + (ngCount ? '（含 ' + ngCount + ' 个可自然生成）' : ''));
-      if (specialCount()) parts.push(specialCount() + ' 个特殊方块');
+      if (specialCount()) parts.push(specialCount() + ' 个功能方块');
       if (S.recipes.length) parts.push(S.recipes.length + ' 个配方');
       if (S.mobs.length) parts.push(S.mobs.length + ' 个生物');
       if (enabledMixinCount()) parts.push(enabledMixinCount() + ' 个 Mixin 预设');
@@ -5588,7 +5715,19 @@
     sidebarProjectEl = h('div', { class: 'side-project', id: 'sideProject' });
     updateSidebarProject();
 
-    var nav = h('nav', { class: 'nav' });
+    function makeNavItem(s) {
+      var item = h('button', { class: 'nav-item' + (s.id === 'export' ? ' nav-export' : ''), type: 'button' });
+      item.dataset.target = s.id;
+      item.appendChild(h('span', { class: 'nav-num', text: s.num }));
+      item.appendChild(h('span', { class: 'nav-label', text: s.label }));
+      var cnt = h('span', { class: 'nav-count', id: 'nav-count-' + s.id, text: '0' });
+      if (!s.count) cnt.style.display = 'none';
+      item.appendChild(cnt);
+      item.addEventListener('click', function () { showView(s.id); });
+      return item;
+    }
+
+    var nav = h('nav', { class: 'nav', 'aria-label': '工程分页' });
     var hubItem = h('button', { class: 'nav-item nav-hub', type: 'button', title: '返回主界面（查看已保存的模组）' },
       h('span', { class: 'nav-num', text: '主' }),
       h('span', { class: 'nav-label', text: '主界面' }));
@@ -5600,25 +5739,27 @@
     homeItem.addEventListener('click', startNewMod);
     nav.appendChild(homeItem);
     nav.appendChild(h('div', { class: 'nav-sep' }));
+    var lastGroup = null;
+    var exportItem = null;
     SECTIONS.forEach(function (s) {
-      var item = h('button', { class: 'nav-item', type: 'button', dataset: null }, '');
-      item.dataset.target = s.id;
-      item.appendChild(h('span', { class: 'nav-num', text: s.num }));
-      item.appendChild(h('span', { class: 'nav-label', text: s.label }));
-      var cnt = h('span', { class: 'nav-count', id: 'nav-count-' + s.id, text: '0' });
-      if (!s.count) cnt.style.display = 'none';
-      item.appendChild(cnt);
-      item.addEventListener('click', function () { showView(s.id); });
-      nav.appendChild(item);
+      if (s.group === 'export') { exportItem = makeNavItem(s); return; }
+      if (s.group !== lastGroup) {
+        nav.appendChild(h('div', { class: 'nav-group-label', text: NAV_GROUP_LABELS[s.group] || '' }));
+        lastGroup = s.group;
+      }
+      nav.appendChild(makeNavItem(s));
     });
+    if (!exportItem) exportItem = h('span');
     var tip = h('div', { class: 'side-tip' });
     tip.innerHTML = '<b>已锁定工具链</b><br>Minecraft 26.4 · Fabric Loader 0.20.1<br>Fabric API 0.169.4+26.4<br>Loom 1.20.2 · Gradle 9.9.4 · Java 25<br><br>编辑会自动保存到当前浏览器；顶部「保存」或 <b>Ctrl+S</b> 可手动保存。重要工程请导出 ZIP 备份。';
     return h('aside', { class: 'sidebar' },
       h('div', { class: 'side-panel' },
         h('div', { class: 'side-title', text: '当前模组' }),
         sidebarProjectEl,
-        h('div', { class: 'side-title', style: 'margin-top:14px', text: '工程内容 · 分页' }),
-        nav, tip));
+        h('div', { class: 'side-scroll' },
+          h('div', { class: 'side-title', style: 'margin-top:14px', text: '工程分页' }),
+          nav, tip),
+        h('div', { class: 'side-export-dock' }, exportItem)));
   }
 
   function buildPreviewPanel() {
@@ -6104,20 +6245,19 @@
     var errorBar = h('div', { class: 'error-bar', id: 'errorBar' });
     content.appendChild(errorBar);
 
-    // 01 info
-    var infoSec = sectionShell('info', '01', '自定义模组信息', '模组 ID、名称、版本、作者、简介、协议与图标都会写入 fabric.mod.json 与工程资源，是生成模组的第一步。');
+    // 01 info（含游戏版本与加载器）
+    var infoSec = sectionShell('info', '01', '自定义模组信息', '模组 ID、名称、版本、作者、简介、协议与图标都会写入 fabric.mod.json 与工程资源，是生成模组的第一步；下方同时列出锁定的游戏版本与加载器工具链。');
     infoBodyEl = h('div');
     infoSec.appendChild(infoBodyEl);
+    infoSec.appendChild(buildVersionInfoBlock());
     renderInfo();
     content.appendChild(infoSec);
 
-    content.appendChild(buildVersionSection());
     content.appendChild(buildItemsSection());
     content.appendChild(buildBlocksSection());
+    content.appendChild(buildSpecialSection());
     content.appendChild(buildRecipesSection());
     content.appendChild(buildMobsSection());
-    content.appendChild(buildSpecialSection());
-    content.appendChild(buildMixinsSection());
     content.appendChild(buildVanillaSection());
     content.appendChild(buildModelsSection());
     content.appendChild(buildExportSection());

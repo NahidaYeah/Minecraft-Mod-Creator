@@ -117,6 +117,7 @@ try {
     return {
       view: !document.getElementById('sec-vanilla').hidden,
       navCount: nav ? nav.textContent : null,
+      navTitle: nav ? nav.title : '',
       errors: (document.querySelectorAll('#errorBar li').length),
       errorsText: (document.getElementById('errorBar') || {}).textContent || '',
       hasModWorldGen: files.some(f => f.endsWith('ModWorldGen.java')),
@@ -134,7 +135,8 @@ try {
     };
   })()`);
   check('demo generated without errors', demoInfo.errors === 0, demoInfo.errorsText);
-  check('demo nav vanilla count = 9', demoInfo.navCount === '9', demoInfo.navCount);
+  check('demo nav vanilla count = 12 (9 edits + 3 mixin rules)', demoInfo.navCount === '12', demoInfo.navCount);
+  check('vanilla nav tooltip shows breakdown', demoInfo.navTitle.indexOf('原版生物 4') >= 0 && demoInfo.navTitle.indexOf('原版配方 3') >= 0 && demoInfo.navTitle.indexOf('战利品箱 2') >= 0 && demoInfo.navTitle.indexOf('Mixin 规则 3') >= 0, demoInfo.navTitle);
   check('demo has ModWorldGen', demoInfo.hasModWorldGen);
   check('demo has VanillaMobTweaks', demoInfo.hasTweaks);
   check('demo has bread recipe override', demoInfo.hasRecipeBread);
@@ -145,24 +147,76 @@ try {
   check('demo has ore worldgen files', demoInfo.hasOreFeature && demoInfo.hasOrePlaced);
   check('demo has MobBehaviorMixin', demoInfo.hasMixinBehavior, demoInfo.fileCount);
 
-  // 2. Open vanilla section and inspect cards
+  // 1b. Verify grouped navigation, merged version info and pinned export entry
+  const navInfo = await evaluate(`(() => {
+    const groups = [...document.querySelectorAll('.nav-group-label')].map(x => x.textContent);
+    const navTargets = [...document.querySelectorAll('.nav .nav-item[data-target]')].map(x => x.dataset.target);
+    const dockTargets = [...document.querySelectorAll('.side-export-dock .nav-item')].map(x => x.dataset.target);
+    const labels = [...document.querySelectorAll('.nav .nav-item[data-target]')].map(x => ({
+      target: x.dataset.target,
+      label: (x.querySelector('.nav-label') || {}).textContent,
+      num: (x.querySelector('.nav-num') || {}).textContent,
+      title: (x.querySelector('.nav-count') || {}).title || '',
+    }));
+    const special = labels.find(x => x.target === 'special');
+    return {
+      groups, navTargets, dockTargets, labels,
+      hasVersionNav: !!document.querySelector('.nav-item[data-target="version"], .nav-item[data-target="mixins"]'),
+      hasVersionSec: !!document.getElementById('sec-version'),
+      hasMixinsSec: !!document.getElementById('sec-mixins'),
+      infoHasEnv: !!document.querySelector('#sec-info .info-env-block .version-grid'),
+      dockLabel: (document.querySelector('.side-export-dock .nav-label') || {}).textContent || '',
+      specialLabel: special ? special.label : '',
+      specialNum: special ? special.num : '',
+      specialTitle: special ? special.title : '',
+    };
+  })()`);
+  check('sidebar groups are grouped correctly', navInfo.groups.join('|') === '工程|模组内容|原版调整|资源与外观', navInfo.groups);
+  check('content order puts 功能方块 before 配方', navInfo.navTargets.join(',') === 'info,items,blocks,special,recipes,mobs,vanilla,models', navInfo.navTargets);
+  check('export is pinned in sidebar dock', navInfo.dockTargets.join(',') === 'export' && navInfo.dockLabel === '生成导出', { dockTargets: navInfo.dockTargets, dockLabel: navInfo.dockLabel });
+  check('version and mixin are merged into info / vanilla', !navInfo.hasVersionNav && !navInfo.hasVersionSec && !navInfo.hasMixinsSec && navInfo.infoHasEnv, navInfo);
+  check('special renamed to 功能方块 with breakdown tooltip', navInfo.specialLabel === '功能方块' && navInfo.specialNum === '04' && navInfo.specialTitle.indexOf('容器 1') >= 0 && navInfo.specialTitle.indexOf('合成台 1') >= 0 && navInfo.specialTitle.indexOf('熔炉 1') >= 0, navInfo);
+
+  // 2. Open vanilla section and inspect cards + sub-tabs
   await evaluate("document.querySelector('.nav-item[data-target=\"vanilla\"]').click(); true");
   await sleep(500);
   const vanInfo = await evaluate(`(() => {
     const sec = document.getElementById('sec-vanilla');
-    const cards = [...sec.querySelectorAll('.card')];
+    const cards = [...sec.querySelectorAll('.vanilla-panel:not(#vanilla-panel-mixins) .card')];
+    const mixinCards = [...sec.querySelectorAll('#vanilla-panel-mixins .card')];
     return {
       visible: !sec.hidden,
       cards: cards.length,
+      mixinCards: mixinCards.length,
       names: cards.map(c => (c.querySelector('.card-name') || {}).textContent),
       badges: sec.querySelectorAll('.sec-badge').length ? sec.querySelector('.sec-badge').textContent : '',
-      recipeInfo: (sec.querySelectorAll('.card')[4] ? sec.querySelectorAll('.card')[4].querySelector('.note') : null)?.textContent || '',
+      tabs: [...sec.querySelectorAll('.subtab')].map(b => ({ id: b.id, text: b.textContent, active: b.classList.contains('active'), count: (b.querySelector('.subtab-count') || {}).textContent })),
+      mobsVisible: !document.getElementById('vanilla-panel-mobs').hidden,
+      recipesHidden: document.getElementById('vanilla-panel-recipes').hidden,
+      mixinsHidden: document.getElementById('vanilla-panel-mixins').hidden,
+      recipeInfo: (cards[4] ? cards[4].querySelector('.note') : null)?.textContent || '',
     };
   })()`);
-  check('vanilla section visible with 9 demo cards', vanInfo.visible && vanInfo.cards === 9, vanInfo);
-  check('vanilla badge is 09', vanInfo.badges === '09', vanInfo.badges);
+  check('vanilla section visible with 9 vanilla cards + 3 mixin cards', vanInfo.visible && vanInfo.cards === 9 && vanInfo.mixinCards === 3, vanInfo);
+  check('vanilla badge is 07', vanInfo.badges === '07', vanInfo.badges);
+  check('vanilla has 4 sub-tabs with counts', vanInfo.tabs.length === 4 && vanInfo.tabs.every(t => t.count === ['4', '3', '2', '3'][vanInfo.tabs.indexOf(t)]) && vanInfo.tabs[0].active && vanInfo.tabs[0].text.indexOf('原版生物') >= 0 && vanInfo.tabs[3].text.indexOf('Mixin 规则') >= 0, vanInfo.tabs);
+  check('vanilla defaults to mobs tab', vanInfo.mobsVisible && vanInfo.recipesHidden && vanInfo.mixinsHidden, vanInfo);
   check('recipe card info mentions 工作台·有序', vanInfo.recipeInfo.indexOf('工作台·有序') >= 0, vanInfo.recipeInfo);
   await shot('01-vanilla-top.png');
+
+  // switch sub-tabs
+  await evaluate("document.getElementById('vanilla-tab-mixins').click(); true");
+  await sleep(250);
+  let tabSt = await evaluate(`(() => ({
+    mobsHidden: document.getElementById('vanilla-panel-mobs').hidden,
+    mixinsVisible: !document.getElementById('vanilla-panel-mixins').hidden,
+    active: document.getElementById('vanilla-tab-mixins').classList.contains('active'),
+    selected: document.getElementById('vanilla-tab-mixins').getAttribute('aria-selected'),
+    visibleMixins: document.querySelectorAll('#vanilla-panel-mixins .card').length,
+  }))()`);
+  check('clicking Mixin 规则 tab shows mixin cards', tabSt.mobsHidden && tabSt.mixinsVisible && tabSt.active && tabSt.selected === 'true' && tabSt.visibleMixins === 3, tabSt);
+  await evaluate("document.getElementById('vanilla-tab-mobs').click(); true");
+  await sleep(200);
 
   // scroll to mob/reicpe/card areas and capture
   await evaluate("document.querySelector('#sec-vanilla').scrollIntoView({block:'start'}); window.scrollBy(0, 520); true");
@@ -178,13 +232,16 @@ try {
   let st = await evaluate(`(() => {
     const sec = document.getElementById('sec-vanilla');
     return {
-      cards: sec.querySelectorAll('.card').length,
+      cards: sec.querySelectorAll('.vanilla-panel:not(#vanilla-panel-mixins) .card').length,
+      mobsCards: document.getElementById('vanilla-panel-mobs').querySelectorAll('.card').length,
       navCount: document.getElementById('nav-count-vanilla').textContent,
+      navTitle: document.getElementById('nav-count-vanilla').title,
       lastTitle: [...sec.querySelectorAll('.card-list')[0].querySelectorAll('.card-name')].pop().textContent,
       errors: [...document.querySelectorAll('#errorBar li')].map(li => li.textContent),
     };
   })()`);
-  check('add vanilla mob adds a 10th card', st.cards === 10 && st.navCount === '10', st);
+  check('add vanilla mob adds a 10th vanilla card and nav total becomes 13', st.cards === 10 && st.mobsCards === 5 && st.navCount === '13', st);
+  check('vanilla tooltip updates after adding mob', st.navTitle.indexOf('原版生物 5') >= 0 && st.navTitle.indexOf('Mixin 规则 3') >= 0, st.navTitle);
   check('new mob default picks first unused mob (allay)', /allay/i.test(st.lastTitle), st.lastTitle);
   check('new no-op mob is valid', st.errors.length === 0, st.errors);
 
@@ -291,14 +348,17 @@ try {
     const sec = document.getElementById('sec-vanilla');
     const card = [...sec.querySelectorAll('.card-list')[1].querySelectorAll('.card')].pop();
     return {
-      cards: sec.querySelectorAll('.card').length,
+      cards: sec.querySelectorAll('.vanilla-panel:not(#vanilla-panel-mixins) .card').length,
+      navCount: document.getElementById('nav-count-vanilla').textContent,
+      recipeTabActive: document.getElementById('vanilla-tab-recipes').classList.contains('active'),
+      recipeTabCount: document.querySelector('#vanilla-tab-recipes .subtab-count').textContent,
       title: card.querySelector('.card-name').textContent,
       info: card.querySelector('.note').textContent,
       errors: [...document.querySelectorAll('#errorBar li')].map(li => li.textContent),
       datalistCount: document.querySelectorAll('#dl-vanilla-recipes option').length,
     };
   })()`);
-  check('add vanilla recipe adds 11th card', st.cards === 11, st.cards);
+  check('add vanilla recipe adds 11th vanilla card and switches to recipes tab', st.cards === 11 && st.navCount === '14' && st.recipeTabActive && st.recipeTabCount === '4', st);
   check('blank recipe shows error', st.errors.some(e => e.indexOf('配方') >= 0), st.errors);
   check('blank recipe info says not found', st.info.indexOf('未找到原版配方') >= 0, st.info);
   check('recipe datalist populated with 2107 entries', st.datalistCount === 2107, st.datalistCount);
@@ -370,9 +430,9 @@ try {
     const sec = document.getElementById('sec-vanilla');
     const card = [...sec.querySelectorAll('.card-list')[2].querySelectorAll('.card')].pop();
     const sel = card.querySelectorAll('select');
-    return { cards: sec.querySelectorAll('.card').length, title: card.querySelector('.card-name').textContent, sub: card.querySelector('.card-sub').textContent, errors: [...document.querySelectorAll('#errorBar li')].map(li => li.textContent) };
+    return { cards: sec.querySelectorAll('.vanilla-panel:not(#vanilla-panel-mixins) .card').length, navCount: document.getElementById('nav-count-vanilla').textContent, chestTabActive: document.getElementById('vanilla-tab-chests').classList.contains('active'), title: card.querySelector('.card-name').textContent, sub: card.querySelector('.card-sub').textContent, errors: [...document.querySelectorAll('#errorBar li')].map(li => li.textContent) };
   })()`);
-  check('add chest loot adds 12th card', st.cards === 12 && st.sub.indexOf('chests/') === 0, st);
+  check('add chest loot adds 12th vanilla card and switches to chests tab', st.cards === 12 && st.navCount === '15' && st.chestTabActive && st.sub.indexOf('chests/') === 0, st);
   check('new chest loot edit is valid', !st.errors.some(e => e.indexOf('战利品箱') >= 0), st);
   st = await evaluate(`(() => {
     let card = [...document.querySelectorAll('#sec-vanilla .card-list')[2].querySelectorAll('.card')].pop();
@@ -526,7 +586,7 @@ try {
     saveMode: (document.getElementById('sideSaveState') || {}).textContent || '',
   }))()`);
   check('reload auto-restores editor at last saved view', st.visible.indexOf('sec-blocks') >= 0 && !st.onHub, st);
-  check('reloaded project has 12 vanilla edits + files', st.navVanilla === '12' && st.files.some(f => f.endsWith('VanillaMobTweaks.java')) && st.files.some(f => f.endsWith('data/minecraft/recipe/stick.json')) && st.files.some(f => f.endsWith('data/minecraft/loot_table/entities/cow.json')) && st.files.some(f => f.endsWith('ModWorldGen.java')), { nav: st.navVanilla, files: st.files.length });
+  check('reloaded project has 15 entries (12 vanilla edits + 3 mixins) + files', st.navVanilla === '15' && st.files.some(f => f.endsWith('VanillaMobTweaks.java')) && st.files.some(f => f.endsWith('data/minecraft/recipe/stick.json')) && st.files.some(f => f.endsWith('data/minecraft/loot_table/entities/cow.json')) && st.files.some(f => f.endsWith('ModWorldGen.java')), { nav: st.navVanilla, files: st.files.length });
   check('reloaded project is valid with no errors', st.errors.length === 0, st.errors);
 
   // go to hub and verify saved project card
@@ -534,10 +594,11 @@ try {
   await sleep(1000);
   st = await evaluate(`(() => {
     const card = document.querySelector('.project-card');
-    return { projects: document.querySelectorAll('.project-card').length, name: card ? card.querySelector('.project-name').textContent : null, tags: card ? [...card.querySelectorAll('.project-tag')].map(t => t.textContent) : [] };
+    return { projects: document.querySelectorAll('.project-card').length, name: card ? card.querySelector('.project-name').textContent : null, tags: card ? [...card.querySelectorAll('.project-tag')].map(t => t.textContent) : [], tagTitles: card ? [...card.querySelectorAll('.project-tag')].map(t => t.title) : [] };
   })()`);
   check('saved project card appears on hub after reload', st.projects === 1 && st.name === '红宝石模组', st);
-  check('project card shows 原版 count', st.tags.some(t => t.indexOf('原版') >= 0 && t.indexOf('12') >= 0), st.tags);
+  check('project card shows 功能方块 and combined 原版改造 count', st.tags.some(t => t === '功能方块7') && st.tags.some(t => t === '原版改造15') && !st.tags.some(t => t.indexOf('特殊') >= 0 || t.indexOf('Mixin') >= 0), st.tags);
+  check('project card tag tooltips include breakdown', st.tagTitles.some(t => t.indexOf('容器 1') >= 0) && st.tagTitles.some(t => t.indexOf('原版生物 5') >= 0 && t.indexOf('Mixin 规则 3') >= 0), st.tagTitles);
   await evaluate("document.querySelector('.project-card .project-open').click(); true");
   await sleep(2200);
   st = await evaluate(`(() => ({
@@ -551,7 +612,7 @@ try {
     chestTitles: [...document.querySelectorAll('#sec-vanilla .card-list')[2].querySelectorAll('.card')].slice(-1).map(c => c.querySelector('.card-name').textContent),
   }))()`);
   check('reopened project is valid with no errors', st.errors.length === 0, st.errors);
-  check('reopened vanilla count persists (12)', st.navVanilla === '12', st.navVanilla);
+  check('reopened vanilla count persists (15)', st.navVanilla === '15', st.navVanilla);
   check('reopened mob/recipe/chest files persist', st.files.some(f => f.endsWith('VanillaMobTweaks.java')) && st.files.some(f => f.endsWith('data/minecraft/recipe/stick.json')) && st.files.some(f => f.endsWith('data/minecraft/loot_table/entities/cow.json')), null);
   check('reopened ore keeps natural gen', st.oreTag && st.oreTag.cb && !st.oreTag.cbDisabled && st.oreTag.tags.some(t => t.indexOf('可自然生成') >= 0), st.oreTag);
   check('reopened recipes include stick modify', st.recipeTitles.some(t => t.indexOf('stick') >= 0), st.recipeTitles);
@@ -569,8 +630,37 @@ try {
     const over = [...document.querySelectorAll('#sec-vanilla *')].filter(el => el.getBoundingClientRect().right > window.innerWidth + 1).slice(0, 5).map(el => el.className + ':' + Math.round(el.getBoundingClientRect().right));
     return { docW: doc.scrollWidth, winW: window.innerWidth, over };
   })()`);
-  check('mobile vanilla section does not overflow horizontally', st.over.length === 0, st);
+  check('mobile vanilla section does not overflow horizontally', st.over.length === 0 && st.docW <= st.winW + 1, st);
+  st = await evaluate(`(() => ({
+    exportDockVisible: !!document.querySelector('.side-export-dock .nav-item[data-target="export"]') && document.querySelector('.side-export-dock .nav-item[data-target="export"]').getBoundingClientRect().width > 0,
+    groupsHidden: [...document.querySelectorAll('.nav-group-label')].every(g => getComputedStyle(g).display === 'none'),
+    navScrollable: document.querySelector('.nav').scrollWidth > document.querySelector('.nav').clientWidth,
+  }))()`);
+  check('mobile sidebar keeps export dock and hides desktop group labels', st.exportDockVisible && st.groupsHidden && st.navScrollable, st);
   await shot('06-mobile-vanilla.png');
+
+  // 8b. Legacy view ids map onto the merged sections
+  await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
+  await sleep(250);
+  await evaluate("localStorage.setItem('mcr:last-view', 'mixins'); true");
+  await send('Page.reload', { ignoreCache: false });
+  await sleep(2600);
+  let legacyView = await evaluate(`(() => ({
+    vanillaVisible: !document.getElementById('sec-vanilla').hidden,
+    activeTab: (document.querySelector('#sec-vanilla .subtab.active') || {}).id || '',
+    mixinPanelVisible: !document.getElementById('vanilla-panel-mixins').hidden,
+    mobsHidden: document.getElementById('vanilla-panel-mobs').hidden,
+  }))()`);
+  check('legacy last-view=mixins restores vanilla Mixin 规则 tab', legacyView.vanillaVisible && legacyView.activeTab === 'vanilla-tab-mixins' && legacyView.mixinPanelVisible && legacyView.mobsHidden, legacyView);
+  await evaluate("localStorage.setItem('mcr:last-view', 'version'); true");
+  await send('Page.reload', { ignoreCache: false });
+  await sleep(2600);
+  legacyView = await evaluate(`(() => ({
+    infoVisible: !document.getElementById('sec-info').hidden,
+    hasEnv: !!document.querySelector('#sec-info .info-env-block .version-grid'),
+    versionSectionGone: !document.getElementById('sec-version'),
+  }))()`);
+  check('legacy last-view=version restores info page with env block', legacyView.infoVisible && legacyView.hasEnv && legacyView.versionSectionGone, legacyView);
 
   // 9. Console health
   check('no uncaught exceptions', exceptions.length === 0, exceptions);
